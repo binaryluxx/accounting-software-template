@@ -1,0 +1,32 @@
+# ===== Build output =====
+target/
+node_modules/
+
+# ===== Runtime data (jangan pernah di-commit) =====
+uploads/
+*.log
+
+# ===== Rahasia / konfigurasi lokal =====
+.env
+.env.*
+!.env.example
+application-local.properties
+account.md
+ssh.md
+
+# ===== Backup / arsip pribadi =====
+backup/
+backup-app/
+weblamabacku/
+BON-*.pdf
+
+# ===== IDE & OS =====
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# ===== Dokumen: hanya README yang dipublikasikan =====
+*.md
+!README.md

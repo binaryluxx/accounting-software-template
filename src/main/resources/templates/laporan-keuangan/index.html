@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(breadcrumb=~{::breadcrumb}, content=~{::content}, extraScript=~{::extraScript})}">
+<head><title>Laporan Keuangan</title></head>
+<body>
+
+<th:block th:fragment="breadcrumb">
+  <span class="text-slate-400">Laporan Keuangan</span>
+  <span class="text-slate-400 mx-1">›</span>
+  <span class="text-on-surface font-medium">Buku Kas &amp; Laba Rugi</span>
+</th:block>
+
+<th:block th:fragment="content">
+<div class="p-4 lg:p-8 max-w-[1600px] mx-auto">
+  <div class="mb-6 flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
+    <div>
+      <h2 class="text-2xl lg:text-[2.25rem] font-extrabold text-on-surface leading-tight">Laporan Keuangan</h2>
+      <p class="text-on-surface-variant mt-1 text-sm">Buku kas, laba rugi, rekap tagihan per toko, dan monitoring akun kas.</p>
+      <p class="text-xs text-slate-400 mt-1" th:text="'Periode: ' + ${periodeLabel}"></p>
+    </div>
+    <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+      <button th:if="${canPost}" type="button" onclick="showKasModal()"
+              class="flex items-center justify-center gap-2 bg-primary text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-primary-dim transition-all">
+        <span class="material-symbols-outlined text-[18px]">add_circle</span> Tambah Kas
+      </button>
+      <a th:if="${perm.can('LAPORAN_KEUANGAN_EXPORT')}"
+         th:href="@{/laporan-keuangan/export(mitraId=${mitraId},bulan=${bulan},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}"
+         class="flex items-center justify-center gap-2 bg-emerald-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-emerald-700 transition-all">
+        <span class="material-symbols-outlined text-[18px]">table_view</span> Export Excel
+      </a>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4 lg:p-5 mb-5">
+    <form th:action="@{/laporan-keuangan}" method="get" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div>
+        <label class="block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">Bulan</label>
+        <input type="month" name="bulan" th:value="${bulan}"
+               class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-primary bg-slate-50"/>
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">Dari Tanggal</label>
+        <input type="date" name="tanggalDari" th:value="${tanggalDari}"
+               class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-primary bg-slate-50"/>
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">Sampai Tanggal</label>
+        <input type="date" name="tanggalSampai" th:value="${tanggalSampai}"
+               class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-primary bg-slate-50"/>
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">Toko (rekap)</label>
+        <select name="mitraId" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-primary bg-slate-50">
+          <option value="">Semua Toko</option>
+          <option th:each="mitraItem : ${mitraList}" th:value="${mitraItem.id}"
+                  th:text="${mitraItem.kodeToko + ' — ' + mitraItem.namaToko}"
+                  th:selected="${mitraId == mitraItem.id}"></option>
+        </select>
+      </div>
+      <div class="lg:col-span-4 flex flex-wrap gap-2 pt-1">
+        <button type="submit" class="px-5 py-2 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-dim">Terapkan Filter</button>
+        <a th:href="@{/laporan-keuangan}" class="px-4 py-2 border border-slate-200 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-50">Reset</a>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===== Ringkasan Buku Kas ===== -->
+  <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 mb-5">
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Pendapatan</p>
+      <p class="text-xl font-extrabold text-teal-700 mt-1">Rp <span th:text="${#numbers.formatInteger(kasSummary['totalPendapatan'],0,'COMMA')}"></span></p>
+      <p class="text-[11px] text-slate-500 mt-0.5">Bon lunas + pendapatan manual + kas masuk − pemutihan</p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Kas Masuk</p>
+      <p class="text-xl font-extrabold text-blue-700 mt-1">Rp <span th:text="${#numbers.formatInteger(kasSummary['kasMasuk'],0,'COMMA')}"></span></p>
+      <p class="text-[11px] text-slate-500 mt-0.5">Posting kas masuk (non-penjualan)</p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Kas Keluar</p>
+      <p class="text-xl font-extrabold text-error mt-1">Rp <span th:text="${#numbers.formatInteger(kasSummary['kasKeluar'],0,'COMMA')}"></span></p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Saldo Kas</p>
+      <p class="text-xl font-extrabold text-primary mt-1">Rp <span th:text="${#numbers.formatInteger(kasSummary['saldo'],0,'COMMA')}"></span></p>
+      <p class="text-[11px] text-slate-500 mt-0.5">Modal + pendapatan − kas keluar</p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Laba Bersih</p>
+      <p class="text-xl font-extrabold mt-1" th:classappend="${labaRugi['labaBersih'] >= 0} ? 'text-emerald-700' : 'text-error'">
+        Rp <span th:text="${#numbers.formatInteger(labaRugi['labaBersih'],0,'COMMA')}"></span>
+      </p>
+      <p class="text-[11px] text-slate-500 mt-0.5" th:text="'Margin ' + ${labaRugi['marginLabel']} + '%'"></p>
+    </div>
+    <div th:if="${showModal}" class="bg-white rounded-xl border border-fuchsia-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-fuchsia-700">Modal (Owner)</p>
+      <p class="text-xl font-extrabold text-fuchsia-700 mt-1">Rp <span th:text="${#numbers.formatInteger(kasSummary['modal'],0,'COMMA')}"></span></p>
+    </div>
+  </div>
+
+  <!-- ===== Grafik + Laba Rugi ===== -->
+  <div class="grid grid-cols-1 xl:grid-cols-3 gap-5 mb-5">
+    <div class="xl:col-span-2 bg-white rounded-xl border border-slate-100 shadow-sm p-5">
+      <h3 class="font-bold text-on-surface flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary text-[20px]">monitoring</span> Arus Kas 12 Bulan
+      </h3>
+      <div class="h-64 mt-4"><canvas id="kasChartBar"></canvas></div>
+      <div class="h-40 mt-4"><canvas id="kasChartSaldo"></canvas></div>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-5">
+      <h3 class="font-bold text-on-surface flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary text-[20px]">payments</span> Laba Rugi (periode)
+      </h3>
+      <div class="mt-4 space-y-2 text-sm">
+        <div class="flex justify-between border-b border-slate-100 pb-2">
+          <span class="text-on-surface-variant">Pendapatan bon lunas</span>
+          <span class="font-semibold" th:text="'Rp ' + ${#numbers.formatInteger(labaRugi['pendapatanBon'],0,'COMMA')}"></span>
+        </div>
+        <div class="flex justify-between border-b border-slate-100 pb-2">
+          <span class="text-on-surface-variant">Pendapatan manual</span>
+          <span class="font-semibold" th:text="'Rp ' + ${#numbers.formatInteger(labaRugi['pendapatanManual'],0,'COMMA')}"></span>
+        </div>
+        <div class="flex justify-between border-b border-slate-100 pb-2">
+          <span class="text-on-surface-variant">Kas masuk (pendapatan lain)</span>
+          <span class="font-semibold" th:text="'Rp ' + ${#numbers.formatInteger(labaRugi['kasMasuk'],0,'COMMA')}"></span>
+        </div>
+        <div class="flex justify-between border-b border-slate-100 pb-2" th:if="${labaRugi['pemutihan'] != null and labaRugi['pemutihan'] > 0}">
+          <span class="text-on-surface-variant">Pemutihan (pengurang pendapatan)</span>
+          <span class="font-semibold text-error" th:text="'- Rp ' + ${#numbers.formatInteger(labaRugi['pemutihan'],0,'COMMA')}"></span>
+        </div>
+        <div class="flex justify-between border-b-2 border-slate-200 pb-2">
+          <span class="font-bold text-on-surface">Total Pendapatan</span>
+          <span class="font-bold text-teal-700" th:text="'Rp ' + ${#numbers.formatInteger(labaRugi['totalPendapatan'],0,'COMMA')}"></span>
+        </div>
+        <p class="pt-1 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Beban</p>
+        <div th:if="${#lists.isEmpty(labaRugi['bebanRows'])}" class="text-xs text-slate-400 italic">Belum ada kas keluar pada periode ini.</div>
+        <div th:each="beban : ${labaRugi['bebanRows']}" class="flex justify-between">
+          <span class="text-on-surface-variant" th:text="${beban.kategori}"></span>
+          <span class="font-semibold text-error" th:text="'Rp ' + ${#numbers.formatInteger(beban.nominal,0,'COMMA')}"></span>
+        </div>
+        <div class="flex justify-between border-b-2 border-slate-200 pb-2">
+          <span class="font-bold text-on-surface">Total Beban</span>
+          <span class="font-bold text-error" th:text="'Rp ' + ${#numbers.formatInteger(labaRugi['totalBeban'],0,'COMMA')}"></span>
+        </div>
+        <div class="flex justify-between pt-1">
+          <span class="font-extrabold text-on-surface">Laba Bersih</span>
+          <span class="font-extrabold" th:classappend="${labaRugi['labaBersih'] >= 0} ? 'text-emerald-700' : 'text-error'"
+                th:text="'Rp ' + ${#numbers.formatInteger(labaRugi['labaBersih'],0,'COMMA')}"></span>
+    </div>
+    <p class="pt-3 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Neraca (periode)</p>
+    <div class="flex justify-between border-b border-slate-100 pb-2">
+      <span class="text-on-surface-variant">Aset · Kas &amp; Bank</span>
+      <span class="font-semibold" th:text="'Rp ' + ${#numbers.formatInteger(kasSummary['saldo'],0,'COMMA')}"></span>
+    </div>
+    <div class="flex justify-between border-b border-slate-100 pb-2" th:if="${showModal}">
+      <span class="text-on-surface-variant">Ekuitas · Modal</span>
+      <span class="font-semibold" th:text="'Rp ' + ${#numbers.formatInteger(kasSummary['modal'],0,'COMMA')}"></span>
+    </div>
+    <div class="flex justify-between pb-2">
+      <span class="text-on-surface-variant" th:text="${showModal} ? 'Ekuitas · Laba berjalan' : 'Ekuitas (modal + laba berjalan)'"></span>
+      <span class="font-semibold" th:text="'Rp ' + ${#numbers.formatInteger(showModal ? labaRugi['labaBersih'] : kasSummary['saldo'],0,'COMMA')}"></span>
+    </div>
+    <p class="text-[11px] text-slate-400">Aset kas = Modal + Laba berjalan (pendapatan − beban) s/d akhir periode.</p>
+  </div>
+
+  <!-- ===== Modal Tambah Kas ===== -->
+  <div id="kasModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeKasModal()"></div>
+    <div class="relative bg-white rounded-2xl shadow-2xl p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-3 mb-5">
+        <div>
+          <h3 class="font-bold text-on-surface text-lg">Tambah Kas / Akun</h3>
+          <p class="text-xs text-on-surface-variant mt-1">Kas masuk, kas keluar, pendapatan lain, atau modal. Ketik nama akun baru untuk membuat pengeluaran/pendapatan baru — otomatis ikut terhitung di laba bersih &amp; muncul di grafik.</p>
+        </div>
+        <button type="button" onclick="closeKasModal()" class="p-2 rounded-lg hover:bg-slate-100 text-slate-500">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <form id="kasForm" th:action="@{/laporan-keuangan/kas}" method="post" class="space-y-4">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Tanggal</label>
+            <input type="date" name="tanggal" required th:value="${today}"
+                   class="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl outline-none focus:ring-1 focus:ring-primary"/>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Tipe</label>
+            <select name="tipe" id="kasTipe" required onchange="updateAkunOptions()"
+                    class="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl outline-none focus:ring-1 focus:ring-primary">
+              <option th:each="t : ${tipeOptions}" th:if="${showModal or (t != 'MODAL' and t != 'PEMUTIHAN')}"
+                      th:value="${t}" th:text="${#strings.replace(t,'_',' ')}"></option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Akun / Kategori</label>
+            <input type="text" name="kategori" id="kasKategori" list="akunKasList" required
+                   placeholder="pilih atau ketik akun baru..."
+                   class="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl outline-none focus:ring-1 focus:ring-primary"/>
+            <datalist id="akunKasList"></datalist>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Nominal (Rp)</label>
+            <input type="number" name="nominal" min="1" required placeholder="0"
+                   class="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl outline-none focus:ring-1 focus:ring-primary"/>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Metode</label>
+            <select name="metode" class="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl outline-none focus:ring-1 focus:ring-primary">
+              <option value="Cash">Cash</option>
+              <option value="Transfer">Transfer</option>
+              <option value="Bank">Bank</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Catatan (untuk apa)</label>
+            <input type="text" name="keterangan" placeholder="mis. beli solar 20 liter"
+                   class="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl outline-none focus:ring-1 focus:ring-primary"/>
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-400">
+          Tipe <span class="font-semibold">PENDAPATAN</span> &amp; <span class="font-semibold">KAS MASUK</span> menambah pendapatan &amp; laba bersih;
+          <span class="font-semibold">KAS KELUAR</span> mengurangi laba bersih;
+          <span class="font-semibold">PEMUTIHAN</span> mengurangi pendapatan (pengurang pendapatan, bukan beban);
+          <span class="font-semibold">MODAL</span> hanya menambah saldo kas (ekuitas owner, bukan pendapatan).
+        </p>
+        <div class="flex gap-3 justify-end">
+          <button type="button" onclick="closeKasModal()" class="px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-slate-50">Batal</button>
+          <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary-dim">
+            <span class="material-symbols-outlined text-[16px]">save</span>Simpan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+      <div class="h-44 mt-4" th:if="${!#lists.isEmpty(labaRugi['bebanRows'])}"><canvas id="labaChartBeban"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ===== Buku Kas ===== -->
+  <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-100 mb-6">
+    <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <h3 class="font-bold text-on-surface flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary text-[20px]">menu_book</span> Buku Kas
+        </h3>
+        <p class="text-xs text-slate-400 mt-1">Posting modal, kas masuk, kas keluar, dan pendapatan lain lewat tombol <span class="font-semibold">Tambah Kas</span> di kanan atas. Pendapatan penjualan dari bon lunas terhitung otomatis — jangan diposting ulang.</p>
+      </div>
+      <span class="text-[11px] text-slate-400 sm:text-right max-w-xs">Setiap penambahan tercatat otomatis (pelaku, waktu, catatan) di kolom <span class="font-semibold">Dicatat</span> dan di menu Log Aktivitas.</span>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse min-w-[900px]">
+        <thead>
+          <tr class="bg-surface-container-low">
+            <th class="px-4 py-3 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Tanggal</th>
+            <th class="px-4 py-3 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Tipe</th>
+            <th class="px-4 py-3 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Kategori</th>
+            <th class="px-4 py-3 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Metode</th>
+            <th class="px-4 py-3 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Keterangan</th>
+            <th class="px-4 py-3 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant text-right">Nominal</th>
+            <th class="px-4 py-3 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Dicatat</th>
+            <th class="px-4 py-3 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant text-right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:if="${#lists.isEmpty(kasRows)}">
+            <td colspan="8" class="px-8 py-12 text-center text-on-surface-variant">
+              <span class="material-symbols-outlined text-4xl block mb-3 opacity-30">menu_book</span>
+              <p class="text-sm">Belum ada transaksi kas pada periode ini</p>
+            </td>
+          </tr>
+          <tr th:each="item : ${kasRows}" class="hover:bg-surface-container-low/40 border-t border-slate-50 transition-colors">
+            <td class="px-4 py-3 text-sm whitespace-nowrap" th:text="${item.tanggal != null ? #temporals.format(item.tanggal,'dd/MM/yyyy') : '-'}"></td>
+            <td class="px-4 py-3 text-xs">
+              <span th:switch="${item.tipe}">
+                <span th:case="'MODAL'" class="bg-fuchsia-50 text-fuchsia-700 px-2 py-1 rounded-md font-bold">MODAL</span>
+                <span th:case="'KAS_MASUK'" class="bg-blue-50 text-blue-700 px-2 py-1 rounded-md font-bold">KAS MASUK</span>
+                <span th:case="'KAS_KELUAR'" class="bg-red-50 text-red-700 px-2 py-1 rounded-md font-bold">KAS KELUAR</span>
+                <span th:case="'PEMUTIHAN'" class="bg-amber-50 text-amber-700 px-2 py-1 rounded-md font-bold">PEMUTIHAN</span>
+                <span th:case="*" class="bg-teal-50 text-teal-700 px-2 py-1 rounded-md font-bold">PENDAPATAN</span>
+              </span>
+            </td>
+            <td class="px-4 py-3 text-sm text-on-surface-variant" th:text="${item.kategori != null ? item.kategori : '-'}"></td>
+            <td class="px-4 py-3 text-sm text-on-surface-variant" th:text="${item.metode != null ? item.metode : '-'}"></td>
+            <td class="px-4 py-3 text-sm text-on-surface-variant" th:text="${item.keterangan != null and !#strings.isEmpty(item.keterangan) ? item.keterangan : '-'}"></td>
+            <td class="px-4 py-3 text-sm text-right font-semibold"
+                th:classappend="${item.tipe == 'KAS_KELUAR' or item.tipe == 'PEMUTIHAN'} ? 'text-error' : 'text-emerald-700'"
+                th:text="'Rp ' + ${#numbers.formatInteger(item.nominal,0,'COMMA')}"></td>
+            <td class="px-4 py-3 text-xs text-on-surface-variant whitespace-nowrap">
+              <p class="font-semibold" th:text="${item.dicatatOleh != null ? item.dicatatOleh : '-'}"></p>
+              <p class="text-[11px] text-slate-400" th:if="${item.createdAt != null}"
+                 th:text="${#temporals.format(item.createdAt,'dd/MM/yy HH:mm')}"></p>
+            </td>
+            <td class="px-4 py-3 text-right">
+              <form th:if="${canPost}" th:action="@{/laporan-keuangan/kas/hapus/{id}(id=${item.id})}" method="post" class="inline"
+                    onsubmit="return confirm('Hapus transaksi kas ini?')">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <button type="submit" class="p-2 text-error hover:bg-red-50 rounded-lg" title="Hapus">
+                  <span class="material-symbols-outlined text-[18px]">delete</span>
+                </button>
+              </form>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== Ringkasan Tagihan Bon ===== -->
+  <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 mb-5">
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Total Nilai Bon</p>
+      <p class="text-xl font-extrabold text-primary mt-1">Rp <span th:text="${#numbers.formatInteger(summary['totalNilai'],0,'COMMA')}"></span></p>
+      <p class="text-[11px] text-slate-500 mt-0.5"><span th:text="${summary['jumlahBon']}"></span> bon · <span th:text="${summary['jumlahToko']}"></span> toko bertransaksi</p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Cash</p>
+      <p class="text-xl font-extrabold text-teal-700 mt-1">Rp <span th:text="${#numbers.formatInteger(summary['cash'],0,'COMMA')}"></span></p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Transfer (TF)</p>
+      <p class="text-xl font-extrabold text-blue-700 mt-1">Rp <span th:text="${#numbers.formatInteger(summary['transfer'],0,'COMMA')}"></span></p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Metode Belum Tercatat</p>
+      <p class="text-xl font-extrabold text-slate-600 mt-1">Rp <span th:text="${#numbers.formatInteger(summary['lainnya'],0,'COMMA')}"></span></p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Sudah Dibayar</p>
+      <p class="text-xl font-extrabold text-emerald-700 mt-1">Rp <span th:text="${#numbers.formatInteger(summary['dibayar'],0,'COMMA')}"></span></p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Sisa Tagihan</p>
+      <p class="text-xl font-extrabold text-amber-700 mt-1">Rp <span th:text="${#numbers.formatInteger(summary['sisa'],0,'COMMA')}"></span></p>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-100 mb-6">
+    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+      <h3 class="font-bold text-on-surface flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary text-[20px]">storefront</span> Rekap per Toko
+      </h3>
+      <p class="text-[11px] text-slate-400 max-w-md text-right">Metode Cash/TF mengikuti metode pembayaran bon. Bon lama tanpa pemisahan cicilan masuk "Metode Belum Tercatat".</p>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse min-w-[1000px]">
+        <thead>
+          <tr class="bg-surface-container-low">
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Kode</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Toko</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant text-right">Bon</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant text-right">Total Nilai</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant text-right">Cash</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant text-right">TF</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant text-right">Belum Tercatat</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant text-right">Dibayar</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant text-right">Sisa</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:if="${#lists.isEmpty(tokoRows)}">
+            <td colspan="9" class="px-8 py-14 text-center text-on-surface-variant">
+              <span class="material-symbols-outlined text-4xl block mb-3 opacity-30">payments</span>
+              <p class="text-sm">Belum ada bon pada periode ini</p>
+            </td>
+          </tr>
+          <tr th:each="row : ${tokoRows}" class="hover:bg-surface-container-low/40 border-t border-slate-50 transition-colors">
+            <td class="px-4 py-4 text-xs font-mono text-on-surface-variant" th:text="${row.mitraKode}"></td>
+            <td class="px-4 py-4 text-sm font-semibold text-on-surface" th:text="${row.mitraNama}"></td>
+            <td class="px-4 py-4 text-sm text-right" th:text="${row.jumlahBon}"></td>
+            <td class="px-4 py-4 text-sm text-right font-semibold" th:text="${#numbers.formatInteger(row.totalNilai,0,'COMMA')}"></td>
+            <td class="px-4 py-4 text-sm text-right text-teal-700" th:text="${#numbers.formatInteger(row.cash,0,'COMMA')}"></td>
+            <td class="px-4 py-4 text-sm text-right text-blue-700" th:text="${#numbers.formatInteger(row.transfer,0,'COMMA')}"></td>
+            <td class="px-4 py-4 text-sm text-right text-slate-500" th:text="${#numbers.formatInteger(row.lainnya,0,'COMMA')}"></td>
+            <td class="px-4 py-4 text-sm text-right text-emerald-700" th:text="${#numbers.formatInteger(row.dibayar,0,'COMMA')}"></td>
+            <td class="px-4 py-4 text-sm text-right font-semibold text-amber-700" th:text="${#numbers.formatInteger(row.sisa,0,'COMMA')}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-100">
+    <div class="px-5 py-4 border-b border-slate-100">
+      <h3 class="font-bold text-on-surface flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary text-[20px]">monitor_heart</span> Monitoring Akun Kas
+      </h3>
+      <p class="text-xs text-slate-400 mt-1">Online = ada aktivitas browser dalam 5 menit terakhir (heartbeat).</p>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse min-w-[1000px]">
+        <thead>
+          <tr class="bg-surface-container-low">
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Nama</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Role</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Status</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Online</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Log Online Terakhir</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Log Input Terakhir</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="row : ${akunRows}" class="hover:bg-surface-container-low/40 border-t border-slate-50 transition-colors">
+            <td class="px-4 py-4 text-sm">
+              <p class="font-semibold text-on-surface" th:text="${row.nama}"></p>
+              <p class="text-[11px] text-slate-500 font-mono" th:text="'@' + ${row.username}"></p>
+            </td>
+            <td class="px-4 py-4">
+              <span class="bg-surface-container-highest text-on-surface-variant px-2 py-1 rounded-md text-xs font-bold"
+                    th:text="${row.role != null ? row.role : '-'}"></span>
+            </td>
+            <td class="px-4 py-4">
+              <span th:if="${row.status == 'AKTIF'}" class="bg-teal-50 text-teal-700 px-2 py-1 rounded-md text-xs font-bold">Aktif</span>
+              <span th:unless="${row.status == 'AKTIF'}" class="bg-slate-100 text-slate-500 px-2 py-1 rounded-md text-xs font-bold">Non-Aktif</span>
+            </td>
+            <td class="px-4 py-4 whitespace-nowrap">
+              <span th:if="${row.online}" class="inline-flex items-center gap-1.5 bg-teal-50 text-teal-700 px-2 py-1 rounded-md text-xs font-bold">
+                <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span> Online
+              </span>
+              <span th:unless="${row.online}" class="text-xs text-on-surface-variant">
+                <span th:text="'Terakhir: ' + ${row.onlineTerakhir}"></span>
+              </span>
+            </td>
+            <td class="px-4 py-4 text-xs text-on-surface-variant whitespace-nowrap">
+              <p th:text="${row.logOnline}"></p>
+              <p class="text-[11px] text-slate-400" th:text="'Login terakhir: ' + ${row.loginTerakhir}"></p>
+            </td>
+            <td class="px-4 py-4 text-xs text-on-surface-variant whitespace-nowrap">
+              <p th:text="${row.logInput}"></p>
+              <p class="text-[11px] text-slate-400" th:text="'Input terakhir: ' + ${row.inputTerakhir}"></p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</th:block>
+
+<th:block th:fragment="extraScript">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script th:inline="javascript">
+  const kasChartData = /*[[${kasChart}]]*/ [];
+  const bebanChartData = /*[[${labaRugi.bebanRows}]]*/ [];
+  const akunOptions = /*[[${akunOptions}]]*/ {};
+
+  function showKasModal() {
+    const modal = document.getElementById('kasModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    updateAkunOptions();
+  }
+  function closeKasModal() {
+    const modal = document.getElementById('kasModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+  function updateAkunOptions() {
+    const tipe = document.getElementById('kasTipe')?.value;
+    const dl = document.getElementById('akunKasList');
+    if (!dl) return;
+    dl.innerHTML = '';
+    (akunOptions[tipe] || []).forEach(function (nama) {
+      const opt = document.createElement('option');
+      opt.value = nama;
+      dl.appendChild(opt);
+    });
+  }
+
+  if (window.Chart && kasChartData.length) {
+    const labels = kasChartData.map(d => d.label);
+    const rupiah = v => 'Rp ' + Number(v).toLocaleString('id-ID');
+
+    new Chart(document.getElementById('kasChartBar'), {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [
+          { label: 'Uang Masuk', data: kasChartData.map(d => d.masuk), backgroundColor: '#1F6B3A' },
+          { label: 'Kas Keluar', data: kasChartData.map(d => d.keluar), backgroundColor: '#9B2C1F' }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + rupiah(ctx.parsed.y) } } },
+        scales: { y: { ticks: { callback: rupiah } } }
+      }
+    });
+
+    new Chart(document.getElementById('kasChartSaldo'), {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [{ label: 'Saldo Kas', data: kasChartData.map(d => d.saldo), borderColor: '#8A5A0B', backgroundColor: 'rgba(138,90,11,.12)', fill: true, tension: .3 }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { tooltip: { callbacks: { label: ctx => 'Saldo: ' + rupiah(ctx.parsed.y) } } },
+        scales: { y: { ticks: { callback: rupiah } } }
+      }
+    });
+  }
+
+  if (window.Chart && bebanChartData.length) {
+    const warnaBeban = bebanChartData.map(function (_, i) { return 'hsl(' + ((i * 57) % 360) + ' 55% 52%)'; });
+    new Chart(document.getElementById('labaChartBeban'), {
+      type: 'doughnut',
+      data: {
+        labels: bebanChartData.map(d => d.kategori),
+        datasets: [{ data: bebanChartData.map(d => d.nominal), backgroundColor: warnaBeban }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+    });
+  }
+</script>
+</th:block>
+</body>
+</html>

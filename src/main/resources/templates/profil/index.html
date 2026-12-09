@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(breadcrumb=~{::breadcrumb}, content=~{::content}, extraScript=~{})}">
+<head><title>Profil Saya</title></head>
+<body>
+
+<th:block th:fragment="breadcrumb">
+  <span class="text-on-surface font-medium">Profil Saya</span>
+</th:block>
+
+<th:block th:fragment="content">
+<div class="p-4 lg:p-10 max-w-4xl mx-auto">
+  <div class="mb-8">
+    <h2 class="text-2xl lg:text-[2rem] font-extrabold text-on-surface leading-tight">Profil Saya</h2>
+    <p class="text-on-surface-variant mt-1 text-sm">Informasi akun dan pengaturan keamanan.</p>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- Info Profil -->
+    <div class="lg:col-span-1">
+      <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-6 text-center">
+        <div class="w-20 h-20 rounded-full bg-primary-container flex items-center justify-center text-primary font-bold text-2xl mx-auto mb-4">
+          <span th:text="${#strings.substring(namaLengkap, 0, 2).toUpperCase()}">AU</span>
+        </div>
+        <h3 class="font-bold text-on-surface text-lg" th:text="${namaLengkap}">Nama</h3>
+        <p class="text-sm text-on-surface-variant mt-1" th:text="'@' + ${username}">@username</p>
+        <div class="mt-4 space-y-2">
+          <div class="flex items-center justify-center gap-2">
+            <span class="bg-primary-container text-on-primary-container px-3 py-1 rounded-lg text-xs font-bold" th:text="${role}">Role</span>
+          </div>
+          <div class="flex items-center justify-center gap-1 text-xs"
+               th:classappend="${status == 'AKTIF'} ? 'text-teal-600' : 'text-slate-400'">
+            <span class="material-symbols-outlined text-[14px]" th:text="${status == 'AKTIF'} ? 'check_circle' : 'cancel'">check_circle</span>
+            <span th:text="${status}">AKTIF</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ganti Password -->
+    <div class="lg:col-span-2">
+      <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-6">
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-10 h-10 rounded-xl bg-primary-container flex items-center justify-center flex-shrink-0">
+            <span class="material-symbols-outlined text-primary text-[20px]">lock_reset</span>
+          </div>
+          <div>
+            <h3 class="font-bold text-on-surface">Ganti Password</h3>
+            <p class="text-xs text-on-surface-variant">Pastikan password baru minimal 6 karakter.</p>
+          </div>
+        </div>
+
+        <!-- Error -->
+        <div th:if="${errorPassword}"
+             class="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-lg mb-5">
+          <span class="material-symbols-outlined text-base flex-shrink-0">error</span>
+          <span th:text="${errorPassword}"></span>
+        </div>
+
+        <form th:action="@{/profil/ganti-password}" method="post" th:object="${req}" class="space-y-4">
+          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-2">
+              Password Lama <span class="text-error">*</span>
+            </label>
+            <input type="password" th:field="*{passwordLama}" placeholder="Masukkan password lama"
+                   th:classappend="${#fields.hasErrors('passwordLama')} ? 'border-error' : 'border-outline-variant focus:border-primary'"
+                   class="w-full px-4 py-2.5 bg-white border rounded-lg outline-none text-sm focus:ring-1 focus:ring-primary transition-all"/>
+            <p th:if="${#fields.hasErrors('passwordLama')}" th:errors="*{passwordLama}" class="text-error text-xs mt-1"></p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-2">
+              Password Baru <span class="text-error">*</span>
+            </label>
+            <input type="password" th:field="*{passwordBaru}" placeholder="Minimal 6 karakter"
+                   th:classappend="${#fields.hasErrors('passwordBaru')} ? 'border-error' : 'border-outline-variant focus:border-primary'"
+                   class="w-full px-4 py-2.5 bg-white border rounded-lg outline-none text-sm focus:ring-1 focus:ring-primary transition-all"/>
+            <p th:if="${#fields.hasErrors('passwordBaru')}" th:errors="*{passwordBaru}" class="text-error text-xs mt-1"></p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-2">
+              Konfirmasi Password Baru <span class="text-error">*</span>
+            </label>
+            <input type="password" th:field="*{konfirmasiPassword}" placeholder="Ulangi password baru"
+                   th:classappend="${#fields.hasErrors('konfirmasiPassword')} ? 'border-error' : 'border-outline-variant focus:border-primary'"
+                   class="w-full px-4 py-2.5 bg-white border rounded-lg outline-none text-sm focus:ring-1 focus:ring-primary transition-all"/>
+            <p th:if="${#fields.hasErrors('konfirmasiPassword')}" th:errors="*{konfirmasiPassword}" class="text-error text-xs mt-1"></p>
+          </div>
+
+          <div class="pt-2">
+            <button type="submit"
+                    class="flex items-center gap-2 px-6 py-2.5 bg-primary text-white rounded-xl text-sm font-bold hover:bg-primary-dim transition-all shadow-lg shadow-primary/10 active:scale-95">
+              <span class="material-symbols-outlined text-[16px]">lock_reset</span>
+              Simpan Password Baru
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Info Role & Permission -->
+<!--      <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-6 mt-6">-->
+<!--        <div class="flex items-center gap-3 mb-5">-->
+<!--          <div class="w-10 h-10 rounded-xl bg-secondary-container flex items-center justify-center flex-shrink-0">-->
+<!--            <span class="material-symbols-outlined text-on-secondary-container text-[20px]">shield</span>-->
+<!--          </div>-->
+<!--          <div>-->
+<!--            <h3 class="font-bold text-on-surface">Hak Akses Anda</h3>-->
+<!--            <p class="text-xs text-on-surface-variant">Berdasarkan role <strong th:text="${role}">-</strong>.</p>-->
+<!--          </div>-->
+<!--        </div>-->
+
+<!--        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">-->
+<!--          <div th:if="${perm.can('DASHBOARD_VIEW')}" class="flex items-center gap-1.5 text-xs text-teal-700 bg-teal-50 px-3 py-1.5 rounded-lg">-->
+<!--            <span class="material-symbols-outlined text-[14px]">check</span> Lihat Dashboard-->
+<!--          </div>-->
+<!--          <div th:if="${perm.can('GUDANG_VIEW')}" class="flex items-center gap-1.5 text-xs text-teal-700 bg-teal-50 px-3 py-1.5 rounded-lg">-->
+<!--            <span class="material-symbols-outlined text-[14px]">check</span> Lihat Gudang-->
+<!--          </div>-->
+<!--          <div th:if="${perm.can('GUDANG_CREATE')}" class="flex items-center gap-1.5 text-xs text-teal-700 bg-teal-50 px-3 py-1.5 rounded-lg">-->
+<!--            <span class="material-symbols-outlined text-[14px]">check</span> Tambah Gudang-->
+<!--          </div>-->
+<!--          <div th:if="${perm.can('GUDANG_VERIFY')}" class="flex items-center gap-1.5 text-xs text-teal-700 bg-teal-50 px-3 py-1.5 rounded-lg">-->
+<!--            <span class="material-symbols-outlined text-[14px]">check</span> Verifikasi Gudang-->
+<!--          </div>-->
+<!--          <div th:if="${perm.can('TRANSAKSI_VIEW')}" class="flex items-center gap-1.5 text-xs text-teal-700 bg-teal-50 px-3 py-1.5 rounded-lg">-->
+<!--            <span class="material-symbols-outlined text-[14px]">check</span> Lihat Tagihan Bon-->
+<!--          </div>-->
+<!--          <div th:if="${perm.can('TRANSAKSI_CREATE')}" class="flex items-center gap-1.5 text-xs text-teal-700 bg-teal-50 px-3 py-1.5 rounded-lg">-->
+<!--            <span class="material-symbols-outlined text-[14px]">check</span> Buat Bon-->
+<!--          </div>-->
+<!--          <div th:if="${perm.can('MITRA_VIEW')}" class="flex items-center gap-1.5 text-xs text-teal-700 bg-teal-50 px-3 py-1.5 rounded-lg">-->
+<!--            <span class="material-symbols-outlined text-[14px]">check</span> Lihat Mitra-->
+<!--          </div>-->
+<!--          <div th:if="${perm.can('MITRA_CREATE')}" class="flex items-center gap-1.5 text-xs text-teal-700 bg-teal-50 px-3 py-1.5 rounded-lg">-->
+<!--            <span class="material-symbols-outlined text-[14px]">check</span> Tambah Mitra-->
+<!--          </div>-->
+<!--          <div th:if="${perm.can('JENIS_HARGA_VIEW')}" class="flex items-center gap-1.5 text-xs text-teal-700 bg-teal-50 px-3 py-1.5 rounded-lg">-->
+<!--            <span class="material-symbols-outlined text-[14px]">check</span> Lihat Jenis Harga-->
+<!--          </div>-->
+<!--          <div th:if="${perm.can('PENGGUNA_VIEW')}" class="flex items-center gap-1.5 text-xs text-teal-700 bg-teal-50 px-3 py-1.5 rounded-lg">-->
+<!--            <span class="material-symbols-outlined text-[14px]">check</span> Lihat Pengguna-->
+<!--          </div>-->
+<!--          <div th:if="${perm.can('PENGGUNA_CREATE')}" class="flex items-center gap-1.5 text-xs text-teal-700 bg-teal-50 px-3 py-1.5 rounded-lg">-->
+<!--            <span class="material-symbols-outlined text-[14px]">check</span> Tambah Pengguna-->
+<!--          </div>-->
+<!--          <div th:if="${perm.can('LOG_VIEW')}" class="flex items-center gap-1.5 text-xs text-teal-700 bg-teal-50 px-3 py-1.5 rounded-lg">-->
+<!--            <span class="material-symbols-outlined text-[14px]">check</span> Lihat Log-->
+<!--          </div>-->
+<!--        </div>-->
+<!--      </div>-->
+<!--    </div>-->
+  </div>
+</div>
+</th:block>
+</body>
+</html>

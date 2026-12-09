@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(breadcrumb=~{::breadcrumb}, content=~{::content}, extraScript=~{::extraScript})}">
+<head><title>Detail Perjalanan</title></head>
+<body>
+<th:block th:fragment="breadcrumb">
+  <a th:href="@{/perjalanan}" class="text-primary hover:underline">Perjalanan</a>
+  <span class="text-slate-400 mx-1">></span>
+  <span class="text-on-surface font-medium" th:text="${pj.noPerjalanan}"></span>
+</th:block>
+<th:block th:fragment="content">
+<div class="p-4 lg:p-8 max-w-9xl mx-auto">
+  <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <h2 class="text-2xl lg:text-3xl font-extrabold text-on-surface" th:text="${pj.noPerjalanan}"></h2>
+      <p class="text-on-surface-variant mt-1 text-sm">Detail perjalanan dan daftar bon terkait.</p>
+    </div>
+    <th:block th:switch="${pj.status}">
+      <span th:case="'SELESAI'" class="px-3 py-1.5 rounded-xl text-sm font-bold self-start bg-teal-50 text-teal-700">Selesai</span>
+      <span th:case="'DITOLAK'" class="px-3 py-1.5 rounded-xl text-sm font-bold self-start bg-red-50 text-red-600">Ditolak</span>
+      <span th:case="'DIREVISI'" class="px-3 py-1.5 rounded-xl text-sm font-bold self-start bg-orange-50 text-orange-600">Direvisi</span>
+      <span th:case="'DIVERIFIKASI'" class="px-3 py-1.5 rounded-xl text-sm font-bold self-start bg-blue-50 text-blue-600">Diverifikasi</span>
+      <span th:case="*" class="px-3 py-1.5 rounded-xl text-sm font-bold self-start bg-amber-50 text-amber-600">Pending</span>
+    </th:block>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 mb-5">
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-5">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Status Perjalanan</div>
+      <div class="mt-2 text-lg font-extrabold text-slate-800" th:text="${pj.status}">PENDING</div>
+      <div class="text-xs text-slate-500 mt-1">Tahap proses saat ini</div>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-5">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Bon</div>
+      <div class="mt-2 text-2xl font-extrabold text-slate-800" th:text="${pj.totalBon != null ? pj.totalBon : 0}">0</div>
+      <div class="text-xs text-slate-500 mt-1">Bon dalam perjalanan ini</div>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-5">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Bon Lunas</div>
+      <div class="mt-2 text-2xl font-extrabold text-emerald-600" th:text="${bonLunas}">0</div>
+      <div class="text-xs text-slate-500 mt-1">Sudah selesai dibayar</div>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-5">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Belum Lunas</div>
+      <div class="mt-2 text-2xl font-extrabold text-amber-600" th:text="${bonBelumLunas}">0</div>
+      <div class="text-xs text-slate-500 mt-1">Masih menunggu pembayaran</div>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-5">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Revisi / Batal</div>
+      <div class="mt-2 text-lg font-extrabold text-slate-800">
+        <span th:text="${bonMenungguRevisi}">0</span>
+        <span class="text-slate-400">/</span>
+        <span th:text="${bonDibatalkan}">0</span>
+      </div>
+      <div class="text-xs text-slate-500 mt-1">Menunggu revisi / dibatalkan</div>
+    </div>
+  </div>
+
+  <div th:if="${pj.status == 'PENDING' and perm.can('PERJALANAN_VERIFY') and !hasPendingInfoDraft}"
+       class="bg-blue-50 border border-blue-200 rounded-xl px-5 py-4 mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="flex items-start gap-3">
+      <span class="material-symbols-outlined text-2xl flex-shrink-0 mt-0.5">local_shipping</span>
+      <div>
+        <p class="font-bold">Verifikasi Perjalanan</p>
+        <p class="text-xs mt-0.5">Cek data perjalanan lebih dulu sebelum disetujui, direvisi, atau ditolak.</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2 flex-shrink-0">
+      <form th:action="@{/perjalanan/verifikasi/{id}/terima(id=${pj.id})}" method="post">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+        <button type="submit"
+                class="flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-xl text-sm font-bold transition-colors">
+          <span class="material-symbols-outlined text-[16px]">verified</span> Terima Verifikasi
+        </button>
+      </form>
+      <button type="button" onclick="showRevisiModal()"
+              class="flex items-center gap-1.5 px-4 py-2 border border-orange-200 bg-amber-100 text-orange-600 hover:bg-orange-50 rounded-xl text-sm font-semibold transition-colors">
+        <span class="material-symbols-outlined text-[16px]">edit_note</span> Revisi
+      </button>
+      <button type="button" onclick="showTolakModal()"
+              class="flex items-center gap-1.5 px-4 py-2 border border-red-200 bg-red-100 text-red-600 hover:bg-red-50 rounded-xl text-sm font-semibold transition-colors">
+        <span class="material-symbols-outlined text-[16px]">cancel</span> Tolak
+      </button>
+    </div>
+  </div>
+
+  <div th:if="${pj.status == 'DIREVISI' and perm.can('PERJALANAN_EDIT') and !hasPendingInfoDraft}"
+       class="bg-orange-50 border border-orange-200 rounded-xl px-5 py-4 mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="flex items-start gap-3">
+      <span class="material-symbols-outlined text-orange-500 text-2xl flex-shrink-0 mt-0.5">edit_note</span>
+      <div>
+        <p class="font-bold text-orange-800">Perjalanan Perlu Direvisi</p>
+        <p class="text-xs text-orange-700 mt-0.5">Data perjalanan ini sedang direvisi. Silakan edit dulu dari halaman detail ini, lalu simpan ulang perjalanannya.</p>
+      </div>
+    </div>
+    <div class="flex gap-2 flex-shrink-0">
+      <a th:href="@{/perjalanan/update/{id}(id=${pj.id})}"
+         class="flex items-center gap-1.5 px-4 py-2 bg-orange-500 text-white hover:bg-orange-600 rounded-xl text-sm font-bold transition-colors">
+        <span class="material-symbols-outlined text-[16px]">edit_square</span> Edit Perjalanan
+      </a>
+    </div>
+  </div>
+
+  <div th:if="${pj.status == 'DIVERIFIKASI' and perm.can('PERJALANAN_COMPLETE')}"
+       class="bg-blue-50 border border-blue-200 rounded-xl px-5 py-4 mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="flex items-start gap-3">
+      <span class="material-symbols-outlined text-blue-500 text-2xl flex-shrink-0 mt-0.5">inventory</span>
+      <div>
+        <p class="font-bold text-blue-800">Perjalanan Sudah Diverifikasi</p>
+        <p class="text-xs text-blue-700 mt-0.5">Kalau semua pengantaran sudah benar-benar selesai, baru lanjutkan konfirmasi selesai.</p>
+      </div>
+    </div>
+    <div class="flex gap-2 flex-shrink-0">
+      <form th:action="@{/perjalanan/verifikasi/{id}/selesai(id=${pj.id})}" method="post">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+        <button type="submit"
+                class="flex items-center gap-1.5 px-4 py-2 bg-teal-600 text-white hover:bg-teal-700 rounded-xl text-sm font-bold transition-colors">
+          <span class="material-symbols-outlined text-[16px]">verified</span> Konfirmasi Selesai
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-5 mb-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
+        <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Informasi Perjalanan</h3>
+        <div class="flex flex-wrap gap-2">
+            <button type="button"
+                   th:if="${canEditInfo and perm.can('PERJALANAN_SUBMIT_REVISION')}"
+                    onclick="showInfoModal()"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100">
+            <span class="material-symbols-outlined text-[16px]">edit_note</span>Edit Informasi
+          </button>
+          <button type="button"
+                  th:if="${pj.infoChangeLogs != null and !#lists.isEmpty(pj.infoChangeLogs)}"
+                  onclick="showInfoHistoryModal()"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50">
+            <span class="material-symbols-outlined text-[16px]">history</span>Lihat History
+          </button>
+          <form th:if="${perm.can('PERJALANAN_EDIT')}" th:action="@{/perjalanan/{id}/estimasi-jarak(id=${pj.id})}" method="post" class="inline">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <button type="submit"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-teal-200 bg-teal-50 text-teal-800 text-xs font-semibold hover:bg-teal-100">
+              <span class="material-symbols-outlined text-[16px]">distance</span>Hitung Estimasi Jarak
+            </button>
+          </form>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 text-sm items-start">
+        <div><p class="text-xs text-on-surface-variant">Pengantaran Via</p><p class="font-semibold mt-1" th:text="${pj.modaTransportasi != null ? pj.modaTransportasi : '-'}"></p></div>
+        <div>
+          <p class="text-xs text-on-surface-variant">Tanggal Pengantaran</p>
+          <p class="font-semibold mt-1" th:text="${#temporals.format(pj.tanggalBerangkat,'dd/MM/yyyy')}"></p>
+          <p class="text-[11px] text-slate-400 mt-1" th:if="${pj.hariBerangkat != null}" th:text="${pj.hariBerangkat}"></p>
+        </div>
+        <div><p class="text-xs text-on-surface-variant">Total Bon</p><p class="font-bold text-primary mt-1" th:text="${pj.totalBon != null ? pj.totalBon : 0} + ' bon'"></p></div>
+        <div><p class="text-xs text-on-surface-variant">Total Unit</p><p class="font-bold text-primary mt-1" th:text="${#numbers.formatInteger(pj.totalUnit,0,'COMMA')} + ' unit'"></p></div>
+        <div><p class="text-xs text-on-surface-variant">Total Nilai</p><p class="font-bold text-primary text-xl mt-1">Rp <span th:text="${#numbers.formatInteger(pj.totalNilai,0,'COMMA')}"></span></p></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-4 text-sm mt-4 pt-4 border-t border-slate-100">
+        <div th:if="${pj.dokumentasiPath}">
+          <p class="text-xs text-on-surface-variant">Dokumentasi</p>
+          <button type="button"
+                  th:attr="onclick=|openFilePreview('/${pj.dokumentasiPath}','Dokumentasi Perjalanan')|"
+                  class="mt-1 inline-flex items-center gap-2 text-sm text-primary hover:underline">
+            <span class="material-symbols-outlined text-[16px]">attach_file</span>
+            Lihat dokumentasi pengantaran
+          </button>
+        </div>
+        <div th:if="${pj.keterangan}"><p class="text-xs text-on-surface-variant">Keterangan</p><p class="mt-1" th:text="${pj.keterangan}"></p></div>
+        <div th:if="${pj.diverifikasiOleh}">
+          <p class="text-xs text-on-surface-variant">Diverifikasi oleh</p>
+          <p class="mt-1 text-sm"><span th:text="${pj.diverifikasiOleh}"></span>
+            <span th:if="${pj.diverifikasiAt}"> - <span th:text="${#temporals.format(pj.diverifikasiAt,'dd/MM/yyyy HH:mm')}"></span></span>
+          </p>
+        </div>
+        <div th:if="${pj.alasanRevisi}" class="lg:col-span-3">
+          <p class="text-xs text-on-surface-variant">Alasan Revisi</p>
+          <p class="mt-1 text-sm text-orange-600" th:text="${pj.alasanRevisi}"></p>
+        </div>
+        <div th:if="${pj.alasanPenolakan}" class="lg:col-span-3">
+          <p class="text-xs text-on-surface-variant">Alasan Penolakan</p>
+          <p class="mt-1 text-sm text-red-600" th:text="${pj.alasanPenolakan}"></p>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 text-sm items-start mt-4 pt-4 border-t border-slate-100">
+        <div>
+          <p class="text-xs text-on-surface-variant">Konsumsi BBM</p>
+          <p class="font-semibold mt-1" th:text="${pj.bbmLiter != null ? pj.bbmLiter + ' liter' : '-'}"></p>
+        </div>
+        <div>
+          <p class="text-xs text-on-surface-variant">Biaya BBM</p>
+          <p class="font-semibold mt-1" th:text="${pj.bbmBiaya != null ? 'Rp ' + #numbers.formatInteger(pj.bbmBiaya,0,'COMMA') : '-'}"></p>
+        </div>
+        <div>
+          <p class="text-xs text-on-surface-variant">Jarak Aktual</p>
+          <p class="font-semibold mt-1" th:text="${pj.jarakAktualKm != null ? pj.jarakAktualKm + ' km' : '-'}"></p>
+        </div>
+        <div>
+          <p class="text-xs text-on-surface-variant">Estimasi Rute</p>
+          <p class="font-semibold mt-1" th:text="${pj.estimasiJarakKm != null ? pj.estimasiJarakKm + ' km' : '-'}"></p>
+        </div>
+        <div>
+          <p class="text-xs text-on-surface-variant">Konsumsi</p>
+          <p class="font-semibold mt-1" th:text="${pj.konsumsiKmPerLiter != null ? pj.konsumsiKmPerLiter + ' km/liter' : '-'}"></p>
+        </div>
+      </div>
+  </div>
+
+  <div class="space-y-5 mb-5">
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
+        <h3 class="font-bold text-on-surface">Bon Baru</h3>
+        <span class="text-xs text-on-surface-variant" th:text="${bonBaruList != null ? #lists.size(bonBaruList) : 0} + ' bon'"></span>
+      </div>
+      <div th:replace="~{perjalanan/fragments :: bonTableFragment(bonList=${bonBaruList}, totalUnit=${bonBaruTotalUnit}, totalNilai=${bonBaruTotalNilai}, pj=${pj})}"></div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-amber-100 shadow-sm overflow-hidden">
+      <div class="px-6 py-4 border-b border-amber-100 flex justify-between items-center bg-amber-50/40">
+        <div>
+          <h3 class="font-bold text-on-surface">Bon Hutang / Existing</h3>
+          <p class="text-[11px] text-amber-700 mt-1">Bon lama yang dibawa ke perjalanan ini.</p>
+        </div>
+        <span class="text-xs text-on-surface-variant" th:text="${bonExistingList != null ? #lists.size(bonExistingList) : 0} + ' bon'"></span>
+      </div>
+      <div th:replace="~{perjalanan/fragments :: bonTableFragment(bonList=${bonExistingList}, totalUnit=${bonExistingTotalUnit}, totalNilai=${bonExistingTotalNilai}, pj=${pj})}"></div>
+    </div>
+  </div>
+
+  <div th:if="${hasPendingInfoDraft}" class="bg-white rounded-xl border border-orange-100 shadow-sm p-6 mb-5">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+      <div>
+        <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Komparasi Perubahan Informasi</h3>
+        <p class="text-xs text-slate-400 mt-1">Perubahan informasi perjalanan ini masih draft dan menunggu verifikasi ulang.</p>
+      </div>
+      <span class="px-3 py-1 rounded-full bg-orange-50 text-orange-700 text-[11px] font-bold">Menunggu Verifikasi</span>
+    </div>
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+      <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h4 class="font-bold text-slate-800">Data Saat Ini</h4>
+          <span class="text-[11px] font-bold text-slate-500 uppercase">Aktif</span>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-sm">
+          <div><p class="text-xs text-slate-400">Pengantaran Via</p><p class="font-semibold mt-1" th:text="${pj.modaTransportasi != null ? pj.modaTransportasi : '-'}"></p></div>
+          <div><p class="text-xs text-slate-400">Tanggal Pengantaran</p><p class="font-semibold mt-1" th:text="${pj.tanggalBerangkat != null ? #temporals.format(pj.tanggalBerangkat,'dd/MM/yyyy') : '-'}"></p><p class="text-[11px] text-slate-400 mt-1" th:text="${pj.hariBerangkat != null ? pj.hariBerangkat : '-'}"></p></div>
+          <div><p class="text-xs text-slate-400">Dokumentasi</p><button type="button" th:if="${pj.dokumentasiPath}" th:attr="onclick=|openFilePreview('/${pj.dokumentasiPath}','Dokumentasi Saat Ini')|" class="mt-1 inline-flex items-center gap-1 text-sm text-primary hover:underline"><span class="material-symbols-outlined text-[15px]">attach_file</span>Lihat</button><p th:unless="${pj.dokumentasiPath}" class="font-semibold mt-1">-</p></div>
+          <div class="col-span-2"><p class="text-xs text-slate-400">Keterangan</p><p class="mt-1" th:text="${pj.keterangan != null ? pj.keterangan : '-'}"></p></div>
+        </div>
+      </div>
+      <div class="rounded-xl border border-orange-200 bg-orange-50 p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h4 class="font-bold text-slate-800">Draft Perubahan</h4>
+          <span class="text-[11px] font-bold text-orange-600 uppercase">Draft</span>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-sm">
+          <div><p class="text-xs text-orange-500">Pengantaran Via</p><p class="font-semibold mt-1 text-orange-700" th:text="${pj.draftModaTransportasi != null ? pj.draftModaTransportasi : '-'}"></p></div>
+          <div><p class="text-xs text-orange-500">Tanggal Pengantaran</p><p class="font-semibold mt-1 text-orange-700" th:text="${pj.draftTanggalBerangkat != null ? #temporals.format(pj.draftTanggalBerangkat,'dd/MM/yyyy') : '-'}"></p><p class="text-[11px] text-orange-500 mt-1" th:text="${pj.draftHariBerangkat != null ? pj.draftHariBerangkat : '-'}"></p></div>
+          <div><p class="text-xs text-orange-500">Dokumentasi Draft</p><button type="button" th:if="${pj.draftDokumentasiPath}" th:attr="onclick=|openFilePreview('/${pj.draftDokumentasiPath}','Dokumentasi Draft')|" class="mt-1 inline-flex items-center gap-1 text-sm text-orange-700 hover:underline"><span class="material-symbols-outlined text-[15px]">attach_file</span>Lihat</button><p th:unless="${pj.draftDokumentasiPath}" class="font-semibold mt-1 text-orange-700">-</p></div>
+          <div class="col-span-2"><p class="text-xs text-orange-500">Keterangan</p><p class="mt-1 text-orange-700" th:text="${pj.draftKeterangan != null ? pj.draftKeterangan : '-'}"></p></div>
+        </div>
+        <div class="mt-4 flex flex-wrap gap-2 justify-end" th:if="${perm.can('PERJALANAN_VERIFY')}">
+          <button type="button" onclick="showInfoModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-orange-200 bg-white text-orange-700 text-xs font-semibold hover:bg-orange-100">
+            <span class="material-symbols-outlined text-[15px]">edit</span>Edit Draft
+          </button>
+          <form th:action="@{/perjalanan/info/{id}/terima(id=${pj.id})}" method="post">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <button type="submit" class="px-3 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">Terima Revisi</button>
+          </form>
+          <button type="button" onclick="showTolakInfoModal()" class="px-3 py-2 rounded-lg bg-red-500 text-white text-xs font-semibold hover:bg-red-600">Tolak Revisi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-6 mb-5" th:if="${pj.verifikasiLogs != null and !#lists.isEmpty(pj.verifikasiLogs)}">
+    <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-4">Log Verifikasi Perjalanan</h3>
+    <div class="space-y-3">
+      <div th:each="log : ${pj.verifikasiLogs}" class="rounded-xl border border-slate-100 bg-slate-50 px-4 py-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-1 rounded-md text-[10px] font-bold"
+                  th:classappend="${log.status == 'SELESAI'} ? 'bg-teal-50 text-teal-700' :
+                                  (${log.status == 'DITOLAK'} ? 'bg-red-50 text-red-600' :
+                                  (${log.status == 'DIREVISI'} ? 'bg-orange-50 text-orange-600' :
+                                  'bg-blue-50 text-blue-600'))"
+                  th:text="${log.status}">STATUS</span>
+            <span class="text-sm font-semibold text-on-surface" th:text="${log.aksi}">AKSI</span>
+          </div>
+          <span class="text-xs text-on-surface-variant" th:text="${log.waktu != null ? #temporals.format(log.waktu,'dd/MM/yyyy HH:mm') : '-'}">-</span>
+        </div>
+        <p class="mt-2 text-xs text-on-surface-variant">Oleh: <span th:text="${log.oleh != null ? log.oleh : '-'}"></span></p>
+        <p class="mt-1 text-sm text-on-surface" th:if="${log.alasan != null and !#strings.isEmpty(log.alasan)}" th:text="${log.alasan}"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Rute Tercepat (otomatis dari mitra perjalanan) ===== -->
+  <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-5 mb-5">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+      <div>
+        <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Rute Tercepat (otomatis)</h3>
+        <p class="text-[11px] text-slate-400 mt-1">Urutan kunjungan paling efisien dari titik awal (gudang) untuk mitra pada perjalanan ini, lalu kembali ke gudang.</p>
+      </div>
+      <a th:href="@{/rute/rencana}" class="text-[11px] font-semibold text-primary hover:underline whitespace-nowrap">Buka Buat Rute →</a>
+    </div>
+
+    <div th:if="${ruteOptimalError != null}" class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+      Rute otomatis belum bisa dihitung: <span th:text="${ruteOptimalError}"></span>
+      <span class="block mt-1 text-[11px] text-amber-700">Lengkapi link Google Maps mitra di menu Mitra agar titik peta terbaca.</span>
+    </div>
+
+    <div th:if="${ruteOptimal != null}">
+      <div class="grid grid-cols-3 gap-3 mb-4">
+        <div class="rounded-xl border border-slate-100 bg-slate-50 p-3">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Toko Dikunjungi</p>
+          <p class="text-xl font-extrabold text-primary mt-0.5" th:text="${#lists.size(ruteOptimal['steps'])}"></p>
+        </div>
+        <div class="rounded-xl border border-slate-100 bg-slate-50 p-3">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Jarak</p>
+          <p class="text-xl font-extrabold text-on-surface mt-0.5"><span th:text="${ruteOptimal['totalKm']}"></span><span class="text-xs font-semibold text-slate-400"> km</span></p>
+        </div>
+        <div class="rounded-xl border border-slate-100 bg-slate-50 p-3">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Estimasi Waktu</p>
+          <p class="text-xl font-extrabold text-on-surface mt-0.5"><span th:text="${ruteOptimal['totalMenit']}"></span><span class="text-xs font-semibold text-slate-400"> menit</span></p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <ol class="space-y-2">
+          <li class="flex items-center gap-3">
+            <span class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center justify-center flex-shrink-0">
+              <span class="material-symbols-outlined text-[15px]">warehouse</span>
+            </span>
+            <span class="text-sm font-bold text-on-surface">Mulai — titik awal (gudang)</span>
+          </li>
+          <li th:each="step : ${ruteOptimal['steps']}" class="flex items-center gap-3">
+            <span class="w-7 h-7 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center flex-shrink-0"
+                  th:text="${step.nomor}"></span>
+            <div class="min-w-0 flex-1">
+              <span class="text-sm font-semibold text-on-surface" th:text="${step.nama}"></span>
+              <span class="text-[11px] text-slate-400 block" th:text="${step.alamat != null ? step.alamat : ''}"></span>
+            </div>
+            <span class="text-xs font-semibold text-slate-500 whitespace-nowrap" th:text="'+' + ${step.jarakKm} + ' km'"></span>
+            <a th:if="${step.linkMaps != null and !#strings.isEmpty(step.linkMaps)}" th:href="${step.linkMaps}" target="_blank" rel="noopener"
+               class="text-[11px] font-semibold text-primary hover:underline whitespace-nowrap">Maps →</a>
+          </li>
+          <li class="flex items-center gap-3">
+            <span class="w-7 h-7 rounded-full bg-rose-100 text-rose-700 text-xs font-bold flex items-center justify-center flex-shrink-0">
+              <span class="material-symbols-outlined text-[15px]">warehouse</span>
+            </span>
+            <span class="text-sm font-bold text-on-surface">Kembali ke titik awal</span>
+            <span class="text-xs font-semibold text-slate-500" th:text="'+' + ${ruteOptimal['jarakKembaliKm']} + ' km'"></span>
+          </li>
+        </ol>
+        <div id="petaPerjalanan" class="h-[340px] rounded-xl border border-slate-100 overflow-hidden"></div>
+      </div>
+
+      <p th:if="${ruteOptimal['gagal'] != null and !#lists.isEmpty(ruteOptimal['gagal'])}"
+         class="mt-3 text-[11px] text-amber-700">
+        Toko tanpa titik peta (dilewati): <span class="font-semibold" th:text="${#strings.listJoin(ruteOptimal['gagal'], ', ')}"></span>
+      </p>
+    </div>
+  </div>
+
+  <div class="mt-5 flex items-center gap-3">
+    <a th:href="@{/perjalanan}" class="flex items-center gap-2 text-sm text-on-surface-variant hover:text-on-surface">
+      <span class="material-symbols-outlined text-[16px]">arrow_back</span> Kembali
+    </a>
+  </div>
+</div>
+
+<div id="infoModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+  <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeInfoModal()"></div>
+  <div class="relative bg-white rounded-2xl shadow-2xl p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between gap-3 mb-5">
+      <div>
+        <h3 class="font-bold text-on-surface text-lg">Edit Informasi Perjalanan</h3>
+        <p class="text-xs text-on-surface-variant mt-1">Perubahan akan disimpan sebagai draft dan harus diverifikasi ulang.</p>
+      </div>
+      <button type="button" onclick="closeInfoModal()" class="p-2 rounded-lg hover:bg-slate-100 text-slate-500">
+        <span class="material-symbols-outlined text-[18px]">close</span>
+      </button>
+    </div>
+    <form th:action="@{/perjalanan/info/{id}/revisi(id=${pj.id})}" method="post" enctype="multipart/form-data" class="space-y-4">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Pengantaran Via</label>
+          <select name="modaTransportasi" class="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl outline-none focus:ring-1 focus:ring-primary">
+            <option value="">Pilih pengantaran via</option>
+            <option th:each="via : ${pengantaranViaList}" th:value="${via.id}" th:text="${via.nama}" th:selected="${infoReq.modaTransportasi == via.id}"></option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Tanggal Pengantaran</label>
+          <input type="date" name="tanggalBerangkat" th:value="${infoReq.tanggalBerangkat}" class="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl outline-none focus:ring-1 focus:ring-primary"/>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Dokumentasi</label>
+          <input type="file" name="dokumentasi" accept=".jpg,.jpeg,.png,.pdf" class="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl outline-none"/>
+        </div>
+      </div>
+      <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Keterangan</label>
+        <textarea name="keterangan" rows="3" th:text="${infoReq.keterangan}" class="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl outline-none focus:ring-1 focus:ring-primary resize-none"></textarea>
+      </div>
+      <div class="flex gap-3 justify-end">
+        <button type="button" onclick="closeInfoModal()" class="px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-slate-50">Batal</button>
+        <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary-dim">
+          <span class="material-symbols-outlined text-[16px]">save</span>Simpan Draft
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="infoHistoryModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+  <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeInfoHistoryModal()"></div>
+  <div class="relative bg-white rounded-2xl shadow-2xl p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between gap-3 mb-5">
+      <div>
+        <h3 class="font-bold text-on-surface text-lg">History Perubahan Informasi</h3>
+        <p class="text-xs text-on-surface-variant mt-1">Riwayat perubahan informasi perjalanan dan hasil verifikasinya.</p>
+      </div>
+      <button type="button" onclick="closeInfoHistoryModal()" class="p-2 rounded-lg hover:bg-slate-100 text-slate-500">
+        <span class="material-symbols-outlined text-[18px]">close</span>
+      </button>
+    </div>
+    <div class="space-y-4" th:if="${pj.infoChangeLogs != null and !#lists.isEmpty(pj.infoChangeLogs)}">
+      <div th:each="log : ${pj.infoChangeLogs}" class="rounded-xl border border-slate-200 p-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider"
+                    th:classappend="${log.status == 'DITERIMA'} ? 'bg-emerald-50 text-emerald-700' : (${log.status == 'DITOLAK'} ? 'bg-red-50 text-red-600' : 'bg-orange-50 text-orange-600')"
+                    th:text="${log.status}">MENUNGGU_VERIFIKASI</span>
+              <span class="text-sm font-semibold text-slate-800"
+                    th:text="${log.aksi == 'EDIT_DRAFT_INFORMASI' ? 'Edit Draft Informasi' : (log.aksi == 'TERIMA_REVISI_INFORMASI' ? 'Revisi Informasi Diterima' : (log.aksi == 'TOLAK_REVISI_INFORMASI' ? 'Revisi Informasi Ditolak' : 'Pengajuan Revisi Informasi'))}">Pengajuan</span>
+            </div>
+            <p class="text-sm text-slate-600 mt-2" th:text="${log.catatan != null ? log.catatan : '-'}"></p>
+            <p class="text-xs text-red-500 mt-1" th:if="${log.alasanPenolakan != null and !#strings.isEmpty(log.alasanPenolakan)}" th:text="${'Alasan tolak: ' + log.alasanPenolakan}"></p>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-xs font-semibold text-slate-500" th:text="${log.oleh != null ? log.oleh : '-'}">admin</div>
+            <div class="text-xs text-slate-400 mt-1" th:text="${log.waktu != null ? #temporals.format(log.waktu,'dd/MM/yyyy HH:mm') : '-'}">22/04/2026 10:00</div>
+          </div>
+        </div>
+        <div class="mt-4 grid grid-cols-1 xl:grid-cols-2 gap-3">
+          <div class="rounded-lg bg-slate-50 border border-slate-200 p-3">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Sebelum</p>
+            <div class="text-xs text-slate-500">Via: <span class="font-semibold text-slate-700" th:text="${log.modaTransportasiSebelum != null ? log.modaTransportasiSebelum : '-'}"></span></div>
+            <div class="text-xs text-slate-500 mt-1">Tanggal: <span class="font-semibold text-slate-700" th:text="${log.tanggalBerangkatSebelum != null ? #temporals.format(log.tanggalBerangkatSebelum,'dd/MM/yyyy') : '-'}"></span></div>
+            <div class="text-xs text-slate-500 mt-1">Hari: <span class="font-semibold text-slate-700" th:text="${log.hariBerangkatSebelum != null ? log.hariBerangkatSebelum : '-'}"></span></div>
+            <div class="text-xs text-slate-500 mt-1">Keterangan: <span class="font-semibold text-slate-700" th:text="${log.keteranganSebelum != null ? log.keteranganSebelum : '-'}"></span></div>
+          </div>
+          <div class="rounded-lg bg-orange-50 border border-orange-200 p-3">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-orange-500 mb-2">Sesudah</p>
+            <div class="text-xs text-orange-600">Via: <span class="font-semibold text-orange-700" th:text="${log.modaTransportasiSesudah != null ? log.modaTransportasiSesudah : '-'}"></span></div>
+            <div class="text-xs text-orange-600 mt-1">Tanggal: <span class="font-semibold text-orange-700" th:text="${log.tanggalBerangkatSesudah != null ? #temporals.format(log.tanggalBerangkatSesudah,'dd/MM/yyyy') : '-'}"></span></div>
+            <div class="text-xs text-orange-600 mt-1">Hari: <span class="font-semibold text-orange-700" th:text="${log.hariBerangkatSesudah != null ? log.hariBerangkatSesudah : '-'}"></span></div>
+            <div class="text-xs text-orange-600 mt-1">Keterangan: <span class="font-semibold text-orange-700" th:text="${log.keteranganSesudah != null ? log.keteranganSesudah : '-'}"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div th:if="${pj.infoChangeLogs == null or #lists.isEmpty(pj.infoChangeLogs)}" class="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-5 text-center text-sm text-slate-400">
+      Belum ada history perubahan informasi perjalanan.
+    </div>
+  </div>
+</div>
+
+<div id="tolakInfoModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+  <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeTolakInfoModal()"></div>
+  <div class="relative bg-white rounded-2xl shadow-2xl p-6 max-w-md w-full">
+    <div class="flex items-center gap-3 mb-5">
+      <div class="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center flex-shrink-0">
+        <span class="material-symbols-outlined text-error text-2xl">cancel</span>
+      </div>
+      <div>
+        <h3 class="font-bold text-on-surface text-lg">Tolak Revisi Informasi</h3>
+        <p class="text-xs text-on-surface-variant">Berikan alasan penolakan untuk draft informasi perjalanan ini.</p>
+      </div>
+    </div>
+    <form th:action="@{/perjalanan/info/{id}/tolak(id=${pj.id})}" method="post">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+      <textarea name="alasan" rows="3" placeholder="Tulis alasan penolakan..." required class="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl outline-none focus:ring-1 focus:ring-red-400 focus:border-red-400 resize-none mb-4"></textarea>
+      <div class="flex gap-3 justify-end">
+        <button type="button" onclick="closeTolakInfoModal()" class="px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-slate-50">Batal</button>
+        <button type="submit" class="flex items-center gap-2 px-4 py-2.5 bg-error text-white rounded-xl text-sm font-semibold hover:opacity-90">
+          <span class="material-symbols-outlined text-[16px]">cancel</span>Tolak Revisi
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="revisiModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+  <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeRevisiModal()"></div>
+  <div class="relative bg-white rounded-2xl shadow-2xl p-6 max-w-md w-full">
+    <div class="flex items-center gap-3 mb-5">
+      <div class="w-12 h-12 rounded-full bg-orange-50 flex items-center justify-center flex-shrink-0">
+        <span class="material-symbols-outlined text-orange-500 text-2xl">edit_note</span>
+      </div>
+      <div>
+        <h3 class="font-bold text-on-surface text-lg">Revisi Perjalanan</h3>
+        <p class="text-xs text-on-surface-variant">Tuliskan alasan revisi untuk perjalanan ini.</p>
+      </div>
+    </div>
+    <form th:action="@{/perjalanan/verifikasi/{id}/revisi(id=${pj.id})}" method="post">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+      <textarea name="alasanRevisi" rows="3" placeholder="Tulis alasan revisi..." required
+                class="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl outline-none focus:ring-1 focus:ring-orange-400 focus:border-orange-400 resize-none mb-4"></textarea>
+      <div class="flex gap-3 justify-end">
+        <button type="button" onclick="closeRevisiModal()" class="px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-slate-50">Batal</button>
+        <button type="submit" class="flex items-center gap-2 px-4 py-2.5 bg-orange-500 text-white rounded-xl text-sm font-semibold hover:opacity-90">
+          <span class="material-symbols-outlined text-[16px]">edit_note</span> Kirim Revisi
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="tolakModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+  <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeTolakModal()"></div>
+  <div class="relative bg-white rounded-2xl shadow-2xl p-6 max-w-md w-full">
+    <div class="flex items-center gap-3 mb-5">
+      <div class="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center flex-shrink-0">
+        <span class="material-symbols-outlined text-error text-2xl">cancel</span>
+      </div>
+      <div>
+        <h3 class="font-bold text-on-surface text-lg">Tolak Perjalanan</h3>
+        <p class="text-xs text-on-surface-variant">Berikan alasan penolakan perjalanan ini.</p>
+      </div>
+    </div>
+    <form th:action="@{/perjalanan/verifikasi/{id}/tolak(id=${pj.id})}" method="post">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+      <textarea name="alasan" rows="3" placeholder="Tulis alasan penolakan..." required
+                class="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl outline-none focus:ring-1 focus:ring-red-400 focus:border-red-400 resize-none mb-4"></textarea>
+      <div class="flex gap-3 justify-end">
+        <button type="button" onclick="closeTolakModal()" class="px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-slate-50">Batal</button>
+        <button type="submit" class="flex items-center gap-2 px-4 py-2.5 bg-error text-white rounded-xl text-sm font-semibold hover:opacity-90">
+          <span class="material-symbols-outlined text-[16px]">cancel</span> Konfirmasi Tolak
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="filePreviewModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
+  <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeFilePreview()"></div>
+  <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] overflow-hidden">
+    <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200">
+      <div>
+        <h3 class="font-bold text-on-surface text-lg" id="filePreviewTitle">Preview File</h3>
+        <p class="text-xs text-on-surface-variant mt-1">Preview dokumentasi tanpa pindah halaman.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <a id="filePreviewDownload"
+           href="#"
+           download
+           class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary-dim">
+          <span class="material-symbols-outlined text-[16px]">download</span> Download
+        </a>
+        <button type="button" onclick="closeFilePreview()" class="p-2 rounded-lg hover:bg-slate-100 text-slate-500">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+    </div>
+    <div class="p-4 bg-slate-50 max-h-[calc(92vh-80px)] overflow-auto">
+      <div id="filePreviewPdfWrap" class="hidden">
+        <iframe id="filePreviewPdf" class="w-full h-[72vh] rounded-xl border border-slate-200 bg-white"></iframe>
+      </div>
+      <div id="filePreviewImageWrap" class="hidden flex justify-center">
+        <img id="filePreviewImage" alt="Preview dokumentasi" class="max-w-full max-h-[72vh] rounded-xl border border-slate-200 bg-white object-contain"/>
+      </div>
+      <div id="filePreviewFallback" class="hidden rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
+        <span class="material-symbols-outlined text-4xl text-slate-300">description</span>
+        <p class="mt-3 text-sm font-semibold text-slate-700">Preview tidak tersedia untuk tipe file ini.</p>
+        <p class="mt-1 text-xs text-slate-400">Gunakan tombol download untuk membuka file secara penuh.</p>
+      </div>
+    </div>
+  </div>
+</div>
+</th:block>
+<th:block th:fragment="extraScript">
+<link th:if="${ruteOptimal != null}" rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script th:if="${ruteOptimal != null}" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script th:inline="javascript">
+function showRevisiModal() { document.getElementById('revisiModal').classList.remove('hidden'); document.getElementById('revisiModal').classList.add('flex'); }
+function closeRevisiModal() { document.getElementById('revisiModal').classList.add('hidden'); document.getElementById('revisiModal').classList.remove('flex'); }
+function showTolakModal() { document.getElementById('tolakModal').classList.remove('hidden'); document.getElementById('tolakModal').classList.add('flex'); }
+function closeTolakModal() { document.getElementById('tolakModal').classList.add('hidden'); document.getElementById('tolakModal').classList.remove('flex'); }
+function showInfoModal() { document.getElementById('infoModal').classList.remove('hidden'); document.getElementById('infoModal').classList.add('flex'); }
+function closeInfoModal() { document.getElementById('infoModal').classList.add('hidden'); document.getElementById('infoModal').classList.remove('flex'); }
+function showInfoHistoryModal() { document.getElementById('infoHistoryModal').classList.remove('hidden'); document.getElementById('infoHistoryModal').classList.add('flex'); }
+function closeInfoHistoryModal() { document.getElementById('infoHistoryModal').classList.add('hidden'); document.getElementById('infoHistoryModal').classList.remove('flex'); }
+function showTolakInfoModal() { document.getElementById('tolakInfoModal').classList.remove('hidden'); document.getElementById('tolakInfoModal').classList.add('flex'); }
+function closeTolakInfoModal() { document.getElementById('tolakInfoModal').classList.add('hidden'); document.getElementById('tolakInfoModal').classList.remove('flex'); }
+function openFilePreview(url, title) {
+  const modal = document.getElementById('filePreviewModal');
+  const pdfWrap = document.getElementById('filePreviewPdfWrap');
+  const imageWrap = document.getElementById('filePreviewImageWrap');
+  const fallbackWrap = document.getElementById('filePreviewFallback');
+  const pdf = document.getElementById('filePreviewPdf');
+  const image = document.getElementById('filePreviewImage');
+  const download = document.getElementById('filePreviewDownload');
+  const heading = document.getElementById('filePreviewTitle');
+
+  const cleanUrl = url || '#';
+  const lowerUrl = cleanUrl.toLowerCase();
+  heading.textContent = title || 'Preview File';
+  download.href = cleanUrl;
+
+  pdfWrap.classList.add('hidden');
+  imageWrap.classList.add('hidden');
+  fallbackWrap.classList.add('hidden');
+  pdf.removeAttribute('src');
+  image.removeAttribute('src');
+
+  if (lowerUrl.endsWith('.pdf')) {
+    pdf.src = cleanUrl;
+    pdfWrap.classList.remove('hidden');
+  } else if (/\.(jpg|jpeg|png|gif|webp)$/i.test(lowerUrl)) {
+    image.src = cleanUrl;
+    imageWrap.classList.remove('hidden');
+  } else {
+    fallbackWrap.classList.remove('hidden');
+  }
+
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+function closeFilePreview() {
+  const modal = document.getElementById('filePreviewModal');
+  document.getElementById('filePreviewPdf').removeAttribute('src');
+  document.getElementById('filePreviewImage').removeAttribute('src');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+if ([[${openInfoModal != null and openInfoModal}]]) { showInfoModal(); }
+
+const rutePerjalanan = /*[[${ruteOptimal}]]*/ null;
+if (rutePerjalanan && rutePerjalanan.steps && rutePerjalanan.steps.length && document.getElementById('petaPerjalanan') && window.L) {
+  const peta = L.map('petaPerjalanan');
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap'
+  }).addTo(peta);
+
+  const titikGudang = [Number(rutePerjalanan.asalLat), Number(rutePerjalanan.asalLng)];
+  L.marker(titikGudang, {
+    icon: L.divIcon({ className: '', html: '<div style="background:#059669;color:#fff;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)">A</div>', iconSize: [30, 30], iconAnchor: [15, 15] })
+  }).addTo(peta).bindPopup('Titik awal (gudang)');
+
+  const batas = [titikGudang];
+  rutePerjalanan.steps.forEach(function (step, index) {
+    if (typeof step.lat === 'number' && typeof step.lng === 'number') {
+      const titik = [step.lat, step.lng];
+      batas.push(titik);
+      L.marker(titik, {
+        icon: L.divIcon({ className: '', html: '<div style="background:#B45309;color:#fff;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)">' + (index + 1) + '</div>', iconSize: [30, 30], iconAnchor: [15, 15] })
+      }).addTo(peta).bindPopup('<b>' + (index + 1) + '. ' + (step.nama || '') + '</b><br>' + (step.alamat || ''));
+    }
+  });
+  if (rutePerjalanan.geometry && rutePerjalanan.geometry.length) {
+    const garis = rutePerjalanan.geometry.map(function (titik) { return [Number(titik[0]), Number(titik[1])]; });
+    L.polyline(garis, { color: '#B45309', weight: 5, opacity: 0.8 }).addTo(peta);
+    garis.forEach(function (titik) { batas.push(titik); });
+  }
+  peta.fitBounds(batas, { padding: [30, 30] });
+}
+</script>
+</th:block>
+</body>
+</html>

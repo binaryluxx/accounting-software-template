@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(breadcrumb=~{::breadcrumb}, content=~{::content}, extraScript=~{::extraScript})}">
+<head><title>Update Pembayaran Bon</title></head>
+<body>
+<th:block th:fragment="breadcrumb">
+  <a th:href="@{/tagihan-bon}" class="text-primary hover:underline">Tagihan Bon</a>
+  <span class="text-slate-400 mx-1">›</span>
+  <span class="text-on-surface font-medium">Update Pembayaran</span>
+</th:block>
+<th:block th:fragment="content">
+<div class="p-4 lg:p-8 max-w-8xl mx-auto">
+  <div class="mb-8">
+    <div class="flex items-center gap-3 mb-2">
+      <span class="bg-primary-container text-on-primary-container px-3 py-1 rounded-md text-xs font-bold tracking-wider">BON</span>
+      <span class="bg-slate-100 text-slate-600 px-3 py-1 rounded-md text-xs font-bold tracking-wider" th:text="${bon.noBon}"></span>
+    </div>
+    <h2 class="text-2xl lg:text-3xl font-extrabold text-on-surface">Update Pembayaran Bon</h2>
+    <p class="text-on-surface-variant mt-1 text-sm" th:text="'Mengatur pembayaran untuk bon ' + ${bon.noBon}"></p>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div class="lg:col-span-7 space-y-5">
+      <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-6">
+        <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-widest mb-5">Informasi Bon</h3>
+        <div class="grid grid-cols-2 gap-5">
+          <div><p class="text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1">No Bon</p><p class="font-mono font-bold text-primary" th:text="${bon.noBon}"></p></div>
+          <div><p class="text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1">No Perjalanan</p><p class="font-mono font-semibold text-sm" th:text="${bon.noPerjalanan}"></p></div>
+          <div><p class="text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1">Mitra</p><p class="font-semibold text-sm" th:text="${bon.mitraNama}"></p></div>
+          <div><p class="text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1">Pengantaran Via</p><p class="font-semibold text-sm" th:text="${bon.modaTransportasi}"></p></div>
+        </div>
+      </div>
+
+      <div class="bg-primary rounded-xl p-6 flex justify-between items-center text-white shadow-lg shadow-primary/20">
+        <div>
+          <p class="text-[10px] uppercase font-bold opacity-70 tracking-widest mb-1">Total Nilai Bon</p>
+          <p class="text-3xl font-black">Rp <span th:text="${#numbers.formatInteger(bon.totalHarga,0,'COMMA')}"></span></p>
+          <p class="text-xs opacity-80 mt-1">Diskon: Rp <span th:text="${#numbers.formatInteger(bon.diskon != null ? bon.diskon : 0,0,'COMMA')}"></span></p>
+        </div>
+        <span class="material-symbols-outlined text-5xl opacity-30">receipt_long</span>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-6">
+        <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-widest mb-5">Detail Item Bon</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm border-collapse min-w-[640px]">
+            <thead>
+              <tr class="bg-surface-container-low">
+                <th class="px-4 py-3 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Jenis / Ukuran</th>
+                <th class="px-4 py-3 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Jenis Harga</th>
+                <th class="px-4 py-3 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Jumlah</th>
+                <th class="px-4 py-3 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Harga / Unit</th>
+                <th class="px-4 py-3 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant text-right">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:if="${bon.items == null or #lists.isEmpty(bon.items)}">
+                <td colspan="5" class="px-4 py-5 text-center text-on-surface-variant">Belum ada detail item bon.</td>
+              </tr>
+              <tr th:each="detail : ${bon.items}" class="border-t border-slate-100">
+                <td class="px-4 py-3">
+                  <span th:text="${detail.jenisBarangNama}"></span> /
+                  <span th:text="${detail.ukuranBarangNama}"></span>
+                </td>
+                <td class="px-4 py-3" th:text="${detail.jenisHargaNama}"></td>
+                <td class="px-4 py-3" th:text="${#numbers.formatInteger(detail.jumlahKirim,0,'COMMA')} + ' unit'"></td>
+                <td class="px-4 py-3">Rp <span th:text="${#numbers.formatInteger(detail.hargaSatuan,0,'COMMA')}"></span></td>
+                <td class="px-4 py-3 text-right font-bold text-primary">Rp <span th:text="${#numbers.formatInteger(detail.totalHarga,0,'COMMA')}"></span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-6">
+        <div class="flex items-center justify-between gap-3 mb-5">
+          <div>
+            <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Riwayat Update Pembayaran</h3>
+            <p class="text-xs text-slate-400 mt-1">Lihat riwayat cicilan dan perubahan metode atau status pembayaran bon.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mb-5">
+          <button type="button"
+                  class="history-tab-btn px-4 py-2 rounded-full text-sm font-bold transition-all bg-primary text-white shadow-sm"
+                  data-target="tabRiwayatNominal">
+            Riwayat Pembayaran Nominal
+            <span class="ml-2 inline-flex items-center justify-center min-w-6 h-6 px-2 rounded-full bg-white/20 text-xs"
+                  th:text="${bon.pembayaran != null and bon.pembayaran.riwayatNominal != null ? #lists.size(bon.pembayaran.riwayatNominal) : 0}">0</span>
+          </button>
+          <button type="button"
+                  class="history-tab-btn px-4 py-2 rounded-full text-sm font-bold transition-all bg-slate-100 text-slate-600"
+                  data-target="tabRiwayatStatus">
+            Riwayat Perubahan Data
+            <span class="ml-2 inline-flex items-center justify-center min-w-6 h-6 px-2 rounded-full bg-white text-xs text-slate-600"
+                  th:text="${bon.pembayaran != null and bon.pembayaran.riwayatStatus != null ? #lists.size(bon.pembayaran.riwayatStatus) : 0}">0</span>
+          </button>
+        </div>
+
+        <div id="tabRiwayatNominal" class="history-tab-panel">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm min-w-[560px]">
+              <thead>
+                <tr class="bg-surface-container-low">
+                  <th class="px-4 py-3 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Tanggal Bayar</th>
+                  <th class="px-4 py-3 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant text-right">Nominal Bayar</th>
+                  <th class="px-4 py-3 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant text-right">Total Terbayar</th>
+                  <th class="px-4 py-3 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant text-right">Sisa Tagihan</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr th:if="${bon.pembayaran == null or bon.pembayaran.riwayatNominal == null or #lists.isEmpty(bon.pembayaran.riwayatNominal)}">
+                  <td colspan="4" class="px-4 py-5 text-center text-on-surface-variant">Belum ada riwayat pembayaran.</td>
+                </tr>
+                <tr th:each="log : ${bon.pembayaran != null ? bon.pembayaran.riwayatNominal : null}" class="border-t border-slate-100">
+                  <td class="px-4 py-3 align-top">
+                    <div class="font-semibold text-sm" th:text="${log.tanggalPembayaran != null ? #temporals.format(log.tanggalPembayaran,'dd/MM/yyyy') : '-'}">21/04/2026</div>
+                    <div class="text-xs text-slate-400 mt-1" th:text="${log.diupdateAt != null ? #temporals.format(log.diupdateAt,'dd/MM/yyyy HH:mm') : '-'}">21/04/2026 10:00</div>
+                    <div class="text-xs text-slate-500 mt-1" th:text="${log.diupdateOleh != null ? 'Oleh ' + log.diupdateOleh : '-'}">Oleh admin</div>
+                  </td>
+                  <td class="px-4 py-3 text-right font-bold text-emerald-700">Rp <span th:text="${#numbers.formatInteger(log.nominalBayar,0,'COMMA')}">10,000</span></td>
+                  <td class="px-4 py-3 text-right font-semibold text-primary">Rp <span th:text="${#numbers.formatInteger(log.totalTerbayar,0,'COMMA')}">20,000</span></td>
+                  <td class="px-4 py-3 text-right font-semibold text-amber-700">Rp <span th:text="${#numbers.formatInteger(log.sisaTagihan,0,'COMMA')}">10,000</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="tabRiwayatStatus" class="history-tab-panel hidden">
+          <div class="space-y-3">
+            <div th:if="${bon.pembayaran == null or bon.pembayaran.riwayatStatus == null or #lists.isEmpty(bon.pembayaran.riwayatStatus)}"
+                 class="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-sm text-center text-on-surface-variant">
+              Belum ada riwayat perubahan metode dan status pembayaran.
+            </div>
+            <div th:each="log : ${bon.pembayaran != null ? bon.pembayaran.riwayatStatus : null}"
+                 class="rounded-xl border border-slate-100 bg-slate-50/80 px-4 py-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="text-sm font-bold text-on-surface"
+                     th:text="${(log.metodePembayaran != null ? log.metodePembayaran : '-') + ' • ' + (log.statusPembayaran != null ? log.statusPembayaran : '-')}">Transfer • Belum Lunas</p>
+                  <p class="text-xs text-slate-400 mt-1"
+                     th:text="${log.diupdateAt != null ? #temporals.format(log.diupdateAt,'dd/MM/yyyy HH:mm') : '-'}">21/04/2026 10:00</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold"
+                      th:classappend="${log.statusPembayaran == 'Lunas'} ? ' bg-emerald-50 text-emerald-700' : ' bg-amber-50 text-amber-700'"
+                      th:text="${log.statusPembayaran != null ? log.statusPembayaran : '-'}">Belum Lunas</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4 text-sm">
+                <div>
+                  <p class="text-[10px] uppercase tracking-wider font-bold text-slate-400 mb-1">Metode</p>
+                  <p class="font-semibold text-on-surface" th:text="${log.metodePembayaran != null ? log.metodePembayaran : '-'}">Transfer</p>
+                </div>
+                <div>
+                  <p class="text-[10px] uppercase tracking-wider font-bold text-slate-400 mb-1">Jatuh Tempo</p>
+                  <p class="font-semibold text-on-surface" th:text="${log.tanggalJatuhTempo != null ? #temporals.format(log.tanggalJatuhTempo,'dd/MM/yyyy') : '-'}">21/04/2026</p>
+                </div>
+                <div>
+                  <p class="text-[10px] uppercase tracking-wider font-bold text-slate-400 mb-1">Diubah Oleh</p>
+                  <p class="font-semibold text-on-surface" th:text="${log.diupdateOleh != null ? log.diupdateOleh : '-'}">admin</p>
+                </div>
+              </div>
+              <div class="mt-3" th:if="${log.catatan != null and !#strings.isEmpty(log.catatan)}">
+                <p class="text-[10px] uppercase tracking-wider font-bold text-slate-400 mb-1">Catatan</p>
+                <p class="text-sm text-on-surface-variant" th:text="${log.catatan}">Cicilan pertama</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:col-span-5">
+      <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-6 sticky top-20">
+        <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-widest mb-5">Informasi Pembayaran</h3>
+        <form th:action="@{/tagihan-bon/pembayaran/{id}(id=${bon.id})}" method="post" enctype="multipart/form-data" th:object="${req}" class="space-y-4" id="paymentForm">
+          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+          <div th:if="${#fields.hasGlobalErrors()}" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <p th:each="err : ${#fields.globalErrors()}" th:text="${err}">Terjadi kesalahan.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="rounded-xl bg-slate-50 border border-slate-100 px-4 py-3">
+              <p class="text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1">Total Terbayar Saat Ini</p>
+              <p class="text-xl font-black text-primary">Rp <span th:text="${#numbers.formatInteger(totalTerbayarSaatIni,0,'COMMA')}">0</span></p>
+            </div>
+            <div class="rounded-xl bg-amber-50 border border-amber-100 px-4 py-3">
+              <p class="text-[10px] uppercase font-bold text-amber-600 tracking-wider mb-1">Sisa Tagihan Saat Ini</p>
+              <p class="text-xl font-black text-amber-700">Rp <span th:text="${#numbers.formatInteger(sisaPembayaranSaatIni,0,'COMMA')}">0</span></p>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1.5">Metode Pembayaran *</label>
+            <select th:field="*{metodePembayaran}" onchange="toggleJatuhTempo(this.value)" class="w-full bg-slate-50 border-none rounded-lg text-sm font-medium focus:ring-2 focus:ring-primary/20 transition-all px-3 py-2.5 outline-none">
+              <option value="">-- Pilih Metode --</option>
+              <option value="Cash">Cash</option>
+              <option value="Transfer">Transfer</option>
+              <option value="Pending">Pending</option>
+              <option value="Cancel">Cancel</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1.5">Status Pembayaran *</label>
+            <select th:field="*{statusPembayaran}" class="w-full bg-slate-50 border-none rounded-lg text-sm font-medium focus:ring-2 focus:ring-primary/20 transition-all px-3 py-2.5 outline-none">
+              <option value="">-- Pilih Status --</option>
+              <option value="Lunas">Lunas</option>
+              <option value="Belum Lunas">Belum Lunas</option>
+            </select>
+          </div>
+          <div id="jatuhTempoContainer">
+            <label class="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1.5">Tanggal Jatuh Tempo</label>
+            <input type="date" th:field="*{tanggalJatuhTempo}" class="w-full bg-slate-50 border-none rounded-lg text-sm font-medium focus:ring-2 focus:ring-primary/20 transition-all px-3 py-2.5 outline-none"/>
+          </div>
+          <div>
+            <label class="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1.5">Tanggal Pembayaran</label>
+            <input type="date" th:field="*{tanggalPembayaran}" class="w-full bg-slate-50 border-none rounded-lg text-sm font-medium focus:ring-2 focus:ring-primary/20 transition-all px-3 py-2.5 outline-none"/>
+          </div>
+          <div>
+            <label class="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1.5">Nominal Dibayar Saat Ini</label>
+            <input type="hidden" th:field="*{nominalDibayar}" class="money-hidden"/>
+            <input type="text" th:value="${req.nominalDibayar != null ? #numbers.formatInteger(req.nominalDibayar,0,'COMMA') : ''}" inputmode="numeric"
+                   class="w-full bg-slate-50 border-none rounded-lg text-sm font-medium focus:ring-2 focus:ring-primary/20 transition-all px-3 py-2.5 outline-none money-display"
+                   oninput="syncMoneyInput(this)"/>
+            <p class="text-[11px] text-slate-400 mt-1.5">Isi nominal pembayaran tambahan untuk update ini. Sistem akan menjumlahkannya ke total terbayar sebelumnya.</p>
+          </div>
+          <div>
+            <label class="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1.5">Bukti Pembayaran</label>
+            <div id="uploadSizeError" class="hidden mb-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              Ukuran file melebihi batas maksimal 3MB.
+            </div>
+            <input type="file" id="buktiBayar" name="buktiBayar" accept=".jpg,.jpeg,.png,.pdf" class="w-full bg-slate-50 border-none rounded-lg text-sm font-medium px-3 py-2.5 outline-none"/>
+            <p class="text-[11px] text-slate-400 mt-1.5">Format JPG, JPEG, PNG, atau PDF dengan ukuran maksimal 3MB.</p>
+          </div>
+          <div>
+            <label class="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1.5">Bukti Bon Fisik</label>
+            <div id="uploadBonFisikSizeError" class="hidden mb-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              Ukuran file melebihi batas maksimal 3MB.
+            </div>
+            <input type="file" id="buktiBonFisik" name="buktiBonFisik" accept=".jpg,.jpeg,.png,.pdf" class="w-full bg-slate-50 border-none rounded-lg text-sm font-medium px-3 py-2.5 outline-none"/>
+            <p class="text-[11px] text-slate-400 mt-1.5">Upload bukti bon fisik untuk keperluan verifikasi pelunasan.</p>
+          </div>
+          <div>
+            <label class="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1.5">Catatan</label>
+            <textarea th:field="*{catatan}" rows="2" class="w-full bg-slate-50 border-none rounded-lg text-sm focus:ring-2 focus:ring-primary/20 transition-all px-3 py-2.5 outline-none resize-none"></textarea>
+          </div>
+          <div class="flex flex-col gap-2 pt-2">
+            <button type="submit" class="w-full py-3 bg-primary text-white font-bold rounded-xl hover:bg-primary-dim transition-all flex items-center justify-center gap-2 active:scale-[0.98]"><span class="material-symbols-outlined text-[18px]">save</span>Simpan Pembayaran</button>
+            <a th:href="@{/tagihan-bon/detail/{id}(id=${bon.id})}" class="w-full py-3 bg-slate-100 text-on-surface font-semibold rounded-xl hover:bg-slate-200 transition-colors flex items-center justify-center gap-2 text-sm">Batal</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+</th:block>
+<th:block th:fragment="extraScript">
+<script>
+function toggleJatuhTempo(val) {
+  const c = document.getElementById('jatuhTempoContainer');
+  c.style.display = (val === 'Pending') ? 'block' : 'none';
+}
+
+function sanitizeMoneyValue(value) {
+  return (value || '').toString().replace(/[^\d]/g, '');
+}
+
+function formatMoneyValue(value) {
+  const digits = sanitizeMoneyValue(value);
+  if (!digits) return '';
+  return Number.parseInt(digits, 10).toLocaleString('en-US');
+}
+
+function syncMoneyInput(input) {
+  if (!input) return;
+  const wrapper = input.parentElement;
+  const hidden = wrapper ? wrapper.querySelector('.money-hidden') : null;
+  const digits = sanitizeMoneyValue(input.value);
+  input.value = formatMoneyValue(digits);
+  if (hidden) hidden.value = digits || '0';
+}
+
+function initializeMoneyInputs(scope) {
+  (scope || document).querySelectorAll('.money-display').forEach(input => syncMoneyInput(input));
+}
+
+function validateUploadSize(input, errorId) {
+  const file = input?.files?.[0];
+  const errorEl = document.getElementById(errorId);
+  const limitBytes = 3 * 1024 * 1024;
+  if (file && file.size > limitBytes) {
+    errorEl?.classList.remove('hidden');
+    errorEl?.scrollIntoView({behavior: 'smooth', block: 'center'});
+    input.value = '';
+    return false;
+  }
+  errorEl?.classList.add('hidden');
+  return true;
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  const sel = document.querySelector('[name="metodePembayaran"]');
+  if (sel) toggleJatuhTempo(sel.value);
+  initializeMoneyInputs(document);
+  const paymentForm = document.getElementById('paymentForm');
+  const uploadInput = document.getElementById('buktiBayar');
+  const uploadBonFisikInput = document.getElementById('buktiBonFisik');
+  uploadInput?.addEventListener('change', () => validateUploadSize(uploadInput, 'uploadSizeError'));
+  uploadBonFisikInput?.addEventListener('change', () => validateUploadSize(uploadBonFisikInput, 'uploadBonFisikSizeError'));
+  paymentForm?.addEventListener('submit', (event) => {
+    const buktiBayarValid = validateUploadSize(uploadInput, 'uploadSizeError');
+    const buktiBonFisikValid = validateUploadSize(uploadBonFisikInput, 'uploadBonFisikSizeError');
+    if (!buktiBayarValid || !buktiBonFisikValid) {
+      event.preventDefault();
+    }
+  });
+
+  const tabButtons = document.querySelectorAll('.history-tab-btn');
+  const tabPanels = document.querySelectorAll('.history-tab-panel');
+
+  function activateHistoryTab(targetId) {
+    tabButtons.forEach(btn => {
+      const active = btn.dataset.target === targetId;
+      btn.classList.toggle('bg-primary', active);
+      btn.classList.toggle('text-white', active);
+      btn.classList.toggle('shadow-sm', active);
+      btn.classList.toggle('bg-slate-100', !active);
+      btn.classList.toggle('text-slate-600', !active);
+    });
+    tabPanels.forEach(panel => {
+      panel.classList.toggle('hidden', panel.id !== targetId);
+    });
+  }
+
+  tabButtons.forEach(btn => {
+    btn.addEventListener('click', () => activateHistoryTab(btn.dataset.target));
+  });
+
+  activateHistoryTab('tabRiwayatNominal');
+});
+</script>
+</th:block>
+</body>
+</html>

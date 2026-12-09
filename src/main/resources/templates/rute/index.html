@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(breadcrumb=~{::breadcrumb}, content=~{::content}, extraScript=~{})}">
+<head><title>Rute</title></head>
+<body>
+
+<th:block th:fragment="breadcrumb">
+  <span class="text-slate-400">Rute</span>
+  <span class="text-slate-400 mx-1">›</span>
+  <span class="text-on-surface font-medium">Laporan Rute</span>
+</th:block>
+
+<th:block th:fragment="content">
+<div class="p-4 lg:p-8 max-w-[1600px] mx-auto">
+  <div class="flex gap-2 mb-5">
+    <a th:href="@{/rute}" th:classappend="${tab == 'laporan'} ? 'bg-primary text-white' : 'bg-white text-on-surface-variant border border-slate-200 hover:bg-slate-50'"
+       class="px-4 py-2 rounded-xl text-sm font-bold transition-all">Laporan Rute</a>
+    <a th:href="@{/rute/rencana}" th:classappend="${tab == 'rencana'} ? 'bg-primary text-white' : 'bg-white text-on-surface-variant border border-slate-200 hover:bg-slate-50'"
+       class="px-4 py-2 rounded-xl text-sm font-bold transition-all">Buat Rute</a>
+  </div>
+  <div class="mb-6 flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
+    <div>
+      <h2 class="text-2xl lg:text-[2.25rem] font-extrabold text-on-surface leading-tight">Laporan Rute</h2>
+      <p class="text-on-surface-variant mt-1 text-sm">Satu baris = satu perjalanan: BBM, jarak, konsumsi, dan masukan pelanggan.</p>
+      <p class="text-xs text-slate-400 mt-1" th:text="'Periode: ' + ${periodFilter['periodeLabel']}"></p>
+    </div>
+    <div class="flex gap-2 w-full sm:w-auto">
+      <a th:if="${perm.can('RUTE_EXPORT')}"
+         th:href="@{/rute/export(keyword=${keyword},moda=${moda},bulan=${bulan},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}"
+         class="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-emerald-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-emerald-700 transition-all">
+        <span class="material-symbols-outlined text-[18px]">table_view</span> Export Excel
+      </a>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4 lg:p-5 mb-5">
+    <form th:action="@{/rute}" method="get" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div>
+        <label class="block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">Bulan</label>
+        <input type="month" name="bulan" th:value="${bulan}"
+               class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-primary bg-slate-50"/>
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">Dari Tanggal</label>
+        <input type="date" name="tanggalDari" th:value="${tanggalDari}"
+               class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-primary bg-slate-50"/>
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">Sampai Tanggal</label>
+        <input type="date" name="tanggalSampai" th:value="${tanggalSampai}"
+               class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-primary bg-slate-50"/>
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">Pengantaran Via</label>
+        <select name="moda" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-primary bg-slate-50">
+          <option value="">Semua Moda</option>
+          <option th:each="modaItem : ${modaList}" th:value="${modaItem.nama}"
+                  th:text="${modaItem.nama}" th:selected="${moda == modaItem.nama}"></option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">Cari</label>
+        <input type="text" name="keyword" th:value="${keyword}" placeholder="No perjalanan / pengantaran"
+               class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-primary bg-slate-50"/>
+      </div>
+      <div class="lg:col-span-5 flex flex-wrap gap-2 pt-1">
+        <button type="submit" class="px-5 py-2 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-dim">Terapkan Filter</button>
+        <a th:href="@{/rute}" class="px-4 py-2 border border-slate-200 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-50">Reset</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3 mb-5">
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Perjalanan</p>
+      <p class="text-2xl font-extrabold text-primary mt-1" th:text="${summary['totalPerjalanan']}"></p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Toko Dikunjungi</p>
+      <p class="text-2xl font-extrabold text-primary mt-1" th:text="${summary['totalToko']}"></p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Total Bon</p>
+      <p class="text-2xl font-extrabold text-primary mt-1" th:text="${summary['totalBon']}"></p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Jarak Aktual</p>
+      <p class="text-2xl font-extrabold text-on-surface mt-1"><span th:text="${summary['totalKmAktual']}"></span><span class="text-sm font-semibold text-slate-400"> km</span></p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Estimasi Rute</p>
+      <p class="text-2xl font-extrabold text-on-surface mt-1"><span th:text="${summary['totalEstimasiKm']}"></span><span class="text-sm font-semibold text-slate-400"> km</span></p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">BBM</p>
+      <p class="text-2xl font-extrabold text-on-surface mt-1"><span th:text="${summary['totalBbmLiter']}"></span><span class="text-sm font-semibold text-slate-400"> L</span></p>
+      <p class="text-[11px] text-slate-500 mt-0.5">Rp <span th:text="${#numbers.formatInteger(summary['totalBiayaBbm'],0,'COMMA')}"></span></p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4 col-span-2 xl:col-span-1">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Rata Konsumsi</p>
+      <p class="text-2xl font-extrabold text-on-surface mt-1"><span th:text="${summary['rataKonsumsi']}"></span><span class="text-sm font-semibold text-slate-400"> km/L</span></p>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-100">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse min-w-[1200px]">
+        <thead>
+          <tr class="bg-surface-container-low">
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">No Perjalanan</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Tanggal</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Moda</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant text-right">Toko / Bon</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant text-right">Total Nilai</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant text-right">BBM</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant text-right">Jarak / Est.</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant text-right">Km/L</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Customer Care</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant text-right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:if="${#lists.isEmpty(data)}">
+            <td colspan="10" class="px-8 py-16 text-center text-on-surface-variant">
+              <span class="material-symbols-outlined text-4xl block mb-3 opacity-30">route</span>
+              <p class="text-sm">Belum ada perjalanan pada periode ini</p>
+            </td>
+          </tr>
+          <tr th:each="item : ${data}" class="hover:bg-surface-container-low/40 border-t border-slate-50 transition-colors align-top">
+            <td class="px-4 py-4 text-sm font-mono font-semibold text-primary" th:text="${item.noPerjalanan}"></td>
+            <td class="px-4 py-4 text-sm whitespace-nowrap">
+              <p th:text="${item.tanggal}"></p>
+              <p class="text-[11px] text-slate-400" th:if="${item.hari != null}" th:text="${item.hari}"></p>
+            </td>
+            <td class="px-4 py-4 text-sm whitespace-nowrap" th:text="${item.moda != null ? item.moda : '-'}"></td>
+            <td class="px-4 py-4 text-sm text-right whitespace-nowrap">
+              <span class="font-semibold" th:text="${item.jumlahToko}"></span> toko /
+              <span class="font-semibold" th:text="${item.jumlahBon}"></span> bon
+            </td>
+            <td class="px-4 py-4 text-sm text-right whitespace-nowrap">Rp <span th:text="${#numbers.formatInteger(item.totalNilai != null ? item.totalNilai : 0,0,'COMMA')}"></span></td>
+            <td class="px-4 py-4 text-sm text-right whitespace-nowrap">
+              <span th:if="${item.bbmLiter != null}" th:text="${item.bbmLiter} + ' L'"></span>
+              <span th:unless="${item.bbmLiter != null}" class="text-slate-400">-</span>
+              <p class="text-[11px] text-slate-500" th:if="${item.biayaBbm != null}" th:text="'Rp ' + ${#numbers.formatInteger(item.biayaBbm,0,'COMMA')}"></p>
+            </td>
+            <td class="px-4 py-4 text-sm text-right whitespace-nowrap">
+              <p><span th:text="${item.jarakAktualKm != null ? item.jarakAktualKm : '-'}"></span> km</p>
+              <p class="text-[11px] text-slate-500" th:text="'est. ' + ${item.estimasiJarakKm != null ? item.estimasiJarakKm : '-'} + ' km'"></p>
+            </td>
+            <td class="px-4 py-4 text-sm text-right whitespace-nowrap" th:text="${item.konsumsiKmPerLiter != null ? item.konsumsiKmPerLiter : '-'}"></td>
+            <td class="px-4 py-4 text-xs text-on-surface-variant max-w-[220px]">
+              <span th:text="${item.ratingRingkas}"></span>
+            </td>
+            <td class="px-4 py-4 text-right">
+              <a th:href="@{/perjalanan/detail/{id}(id=${item.id})}"
+                 class="inline-flex items-center gap-1 px-3 py-1.5 text-primary hover:bg-primary/10 rounded-lg text-xs font-semibold">
+                <span class="material-symbols-outlined text-[16px]">open_in_new</span> Detail
+              </a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="px-4 lg:px-8 py-4 bg-surface-container-low/30 flex justify-between items-center border-t border-slate-100">
+      <p class="text-[10px] text-on-surface-variant/60 font-medium uppercase">Total: <span th:text="${#lists.size(data)}"></span> dari <span th:text="${summary['totalPerjalanan']}"></span></p>
+      <div class="flex gap-1" th:if="${totalPages > 1}"
+           th:with="startPage=${totalPages <= 5 ? 0 : (currentPage <= 2 ? 0 : (currentPage >= totalPages - 3 ? totalPages - 5 : currentPage - 2))},
+                    endPage=${totalPages <= 5 ? totalPages - 1 : (currentPage <= 2 ? 4 : (currentPage >= totalPages - 3 ? totalPages - 1 : currentPage + 2))}">
+        <a th:if="${currentPage > 0}" th:href="@{/rute(page=${currentPage-1},keyword=${keyword},moda=${moda},bulan=${bulan},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}"
+           class="h-8 w-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-on-surface-variant hover:bg-slate-50">
+          <span class="material-symbols-outlined text-sm">chevron_left</span>
+        </a>
+        <span th:each="i : ${#numbers.sequence(startPage, endPage)}">
+          <a th:href="@{/rute(page=${i},keyword=${keyword},moda=${moda},bulan=${bulan},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}" th:text="${i + 1}"
+             th:classappend="${i == currentPage} ? 'bg-primary text-white' : 'bg-white border border-slate-200 text-on-surface-variant hover:bg-slate-50'"
+             class="h-8 w-8 flex items-center justify-center rounded-lg text-xs font-bold transition-colors"></a>
+        </span>
+        <a th:if="${currentPage < totalPages - 1}" th:href="@{/rute(page=${currentPage+1},keyword=${keyword},moda=${moda},bulan=${bulan},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}"
+           class="h-8 w-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-on-surface-variant hover:bg-slate-50">
+          <span class="material-symbols-outlined text-sm">chevron_right</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+</th:block>
+</body>
+</html>

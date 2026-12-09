@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(breadcrumb=~{::breadcrumb}, content=~{::content}, extraScript=~{})}">
+<head><title>Log Aktivitas</title></head>
+<body>
+<th:block th:fragment="breadcrumb"><span class="text-on-surface font-medium">Log Aktivitas</span></th:block>
+<th:block th:fragment="content">
+<div class="p-4 lg:p-8 max-w-5xl mx-auto">
+  <div class="mb-5">
+    <h2 class="text-2xl lg:text-3xl font-extrabold text-on-surface">Log Aktivitas</h2>
+    <p class="text-on-surface-variant mt-1 text-sm">Riwayat semua aksi yang dilakukan pengguna di sistem.</p>
+  </div>
+
+  <!-- Filter bar -->
+  <form th:action="@{/log}" method="get" class="bg-white rounded-xl border border-slate-100 shadow-sm p-4 mb-4">
+    <div class="flex flex-wrap gap-3 items-end">
+      <div class="flex-1 min-w-[160px]">
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">Cari Username</label>
+        <div class="relative">
+          <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">person_search</span>
+          <input type="text" name="username" th:value="${filterUsername}" placeholder="Nama pengguna..."
+                 class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-primary bg-slate-50"/>
+        </div>
+      </div>
+      <div class="flex-1 min-w-[140px]">
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">Modul</label>
+        <select name="modul" th:value="${filterModul}"
+                class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-primary bg-slate-50">
+          <option value="">Semua Modul</option>
+          <option value="GUDANG" th:selected="${filterModul == 'GUDANG'}">Gudang</option>
+          <option value="PERJALANAN" th:selected="${filterModul == 'PERJALANAN'}">Perjalanan</option>
+          <option value="TRANSAKSI" th:selected="${filterModul == 'TRANSAKSI'}">Tagihan Bon</option>
+          <option value="MITRA" th:selected="${filterModul == 'MITRA'}">Mitra</option>
+          <option value="JENIS_HARGA" th:selected="${filterModul == 'JENIS_HARGA'}">Jenis Harga</option>
+          <option value="ROLE" th:selected="${filterModul == 'ROLE'}">Role</option>
+          <option value="PENGGUNA" th:selected="${filterModul == 'PENGGUNA'}">Pengguna</option>
+        </select>
+      </div>
+      <div class="flex-1 min-w-[120px]">
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">Aksi</label>
+        <select name="aksi" th:value="${filterAksi}"
+                class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-primary bg-slate-50">
+          <option value="">Semua Aksi</option>
+          <option value="TAMBAH" th:selected="${filterAksi == 'TAMBAH'}">Tambah</option>
+          <option value="EDIT" th:selected="${filterAksi == 'EDIT'}">Edit</option>
+          <option value="HAPUS" th:selected="${filterAksi == 'HAPUS'}">Hapus</option>
+          <option value="VERIFIKASI" th:selected="${filterAksi == 'VERIFIKASI'}">Verifikasi</option>
+          <option value="TOLAK" th:selected="${filterAksi == 'TOLAK'}">Tolak</option>
+        </select>
+      </div>
+      <div class="flex gap-2">
+        <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-dim transition-colors">Filter</button>
+        <a th:href="@{/log}" class="px-3 py-2 border border-slate-200 rounded-lg text-sm text-slate-500 hover:bg-slate-50">Reset</a>
+      </div>
+    </div>
+  </form>
+
+  <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-100">
+    <!-- Desktop table -->
+    <div class="hidden md:block">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-surface-container-low">
+            <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Waktu</th>
+            <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Pengguna</th>
+            <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Modul</th>
+            <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Aksi</th>
+            <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Deskripsi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:if="${data.isEmpty()}">
+            <td colspan="5" class="px-5 py-16 text-center text-on-surface-variant">
+              <span class="material-symbols-outlined text-4xl block mb-2 opacity-30">history</span>
+              <p class="text-sm">Belum ada aktivitas tercatat</p>
+            </td>
+          </tr>
+          <tr th:each="log : ${data.content}" class="hover:bg-slate-50 border-t border-slate-50">
+            <td class="px-5 py-3 text-xs text-on-surface-variant whitespace-nowrap"
+                th:text="${#temporals.format(log.createdAt,'dd/MM/yy HH:mm')}"></td>
+            <td class="px-5 py-3 text-xs font-mono font-semibold" th:text="${log.username}"></td>
+            <td class="px-5 py-3">
+              <span class="px-2 py-1 rounded-md text-[10px] font-bold bg-surface-container text-on-surface-variant"
+                    th:text="${log.modul}"></span>
+            </td>
+            <td class="px-5 py-3">
+              <span class="px-2 py-1 rounded-md text-[10px] font-bold"
+                    th:classappend="${log.aksi=='TAMBAH'} ? 'bg-teal-50 text-teal-700' :
+                                    (${log.aksi=='EDIT'}  ? 'bg-blue-50 text-blue-700' :
+                                    (${log.aksi=='HAPUS'} ? 'bg-red-50 text-red-600' :
+                                    (${log.aksi=='VERIFIKASI'} ? 'bg-indigo-50 text-indigo-700' :
+                                    'bg-orange-50 text-orange-700')))"
+                    th:text="${log.aksi}"></span>
+            </td>
+            <td class="px-5 py-3 text-xs text-on-surface" th:text="${log.deskripsi}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile -->
+    <div class="md:hidden divide-y divide-slate-50">
+      <div th:if="${data.isEmpty()}" class="py-16 text-center text-on-surface-variant">
+        <span class="material-symbols-outlined text-3xl block mb-2 opacity-30">history</span>
+        <p class="text-sm">Belum ada aktivitas</p>
+      </div>
+      <div th:each="log : ${data.content}" class="p-4">
+        <div class="flex items-start gap-3">
+          <span class="material-symbols-outlined text-base flex-shrink-0 mt-0.5"
+                th:classappend="${log.aksi=='TAMBAH'} ? 'text-teal-500' : (${log.aksi=='EDIT'} ? 'text-blue-500' : (${log.aksi=='HAPUS'} ? 'text-red-500' : (${log.aksi=='VERIFIKASI'} ? 'text-indigo-500' : 'text-orange-500')))"
+                th:text="${log.aksi=='TAMBAH'} ? 'add_circle' : (${log.aksi=='EDIT'} ? 'edit' : (${log.aksi=='HAPUS'} ? 'delete' : (${log.aksi=='VERIFIKASI'} ? 'verified' : 'cancel')))">info</span>
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-semibold text-on-surface truncate" th:text="${log.deskripsi}"></p>
+            <div class="flex items-center gap-2 mt-1 flex-wrap">
+              <span class="text-[10px] font-mono text-on-surface-variant" th:text="${log.username}"></span>
+              <span class="text-[10px] px-1.5 py-0.5 bg-surface-container rounded text-on-surface-variant" th:text="${log.modul}"></span>
+              <span class="text-[10px] text-on-surface-variant" th:text="${#temporals.format(log.createdAt,'dd/MM HH:mm')}"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="px-4 lg:px-6 py-3 bg-surface-container-low/30 flex justify-between items-center border-t border-slate-100">
+      <p class="text-[10px] text-on-surface-variant/60 uppercase">Total: <span th:text="${data.totalElements}"></span></p>
+      <div class="flex gap-1"
+           th:if="${data.totalPages > 1}"
+           th:with="pageCount=${data.totalPages},
+                    startPage=${pageCount <= 5 ? 0 : (currentPage <= 2 ? 0 : (currentPage >= pageCount - 3 ? pageCount - 5 : currentPage - 2))},
+                    endPage=${pageCount <= 5 ? pageCount - 1 : (currentPage <= 2 ? 4 : (currentPage >= pageCount - 3 ? pageCount - 1 : currentPage + 2))}">
+        <a th:if="${currentPage > 0}"
+           th:href="@{/log(page=${currentPage-1}, size=${pageSize}, username=${filterUsername}, modul=${filterModul}, aksi=${filterAksi})}"
+           class="h-8 w-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-on-surface-variant">
+          <span class="material-symbols-outlined text-sm">chevron_left</span>
+        </a>
+        <a th:if="${startPage > 0}"
+           th:href="@{/log(page=0, size=${pageSize}, username=${filterUsername}, modul=${filterModul}, aksi=${filterAksi})}"
+           class="h-8 w-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-on-surface-variant text-xs font-bold">1</a>
+        <span th:if="${startPage > 1}" class="h-8 min-w-8 px-2 flex items-center justify-center text-xs font-bold text-slate-400">...</span>
+        <span th:each="i : ${#numbers.sequence(startPage, endPage)}">
+          <a th:href="@{/log(page=${i}, size=${pageSize}, username=${filterUsername}, modul=${filterModul}, aksi=${filterAksi})}"
+             th:text="${i + 1}"
+             th:classappend="${i == currentPage} ? 'bg-primary text-white' : 'bg-white border border-slate-200 text-on-surface-variant'"
+             class="h-8 w-8 flex items-center justify-center rounded-lg text-xs font-bold"></a>
+        </span>
+        <span th:if="${endPage < pageCount - 2}" class="h-8 min-w-8 px-2 flex items-center justify-center text-xs font-bold text-slate-400">...</span>
+        <a th:if="${endPage < pageCount - 1}"
+           th:href="@{/log(page=${pageCount-1}, size=${pageSize}, username=${filterUsername}, modul=${filterModul}, aksi=${filterAksi})}"
+           class="h-8 w-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-on-surface-variant text-xs font-bold"><span th:text="${pageCount}">1</span></a>
+        <a th:if="${currentPage < data.totalPages - 1}"
+           th:href="@{/log(page=${currentPage+1}, size=${pageSize}, username=${filterUsername}, modul=${filterModul}, aksi=${filterAksi})}"
+           class="h-8 w-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-on-surface-variant">
+          <span class="material-symbols-outlined text-sm">chevron_right</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+</th:block>
+</body>
+</html>

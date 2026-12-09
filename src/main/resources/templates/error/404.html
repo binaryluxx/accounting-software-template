@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Halaman Tidak Ditemukan')}"></head>
+<body class="bg-surface flex items-center justify-center min-h-screen p-6">
+<div class="text-center max-w-md">
+  <div class="w-24 h-24 rounded-2xl bg-surface-container border border-[#E7DCC9] flex items-center justify-center mx-auto mb-6">
+    <span class="material-symbols-outlined text-on-surface-variant/60 text-5xl">search_off</span>
+  </div>
+  <h1 class="text-5xl font-extrabold app-title text-on-surface mb-2">404</h1>
+  <p class="text-on-surface text-base font-semibold mb-1">Halaman Tidak Ditemukan</p>
+  <p class="text-on-surface-variant text-sm mb-8" th:text="${errorMessage}">Alamat yang Anda buka tidak ada atau sudah dipindahkan.</p>
+  <a href="/dashboard"
+     class="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] bg-primary text-on-primary rounded-xl font-bold text-sm hover:bg-primary-dim transition-colors">
+    <span class="material-symbols-outlined text-[18px]">home</span> Kembali ke Dashboard
+  </a>
+</div>
+</body>
+</html>

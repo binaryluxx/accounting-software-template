@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(breadcrumb=~{::breadcrumb}, content=~{::content}, extraScript=~{})}">
+<head><title>Customer Care</title></head>
+<body>
+
+<th:block th:fragment="breadcrumb">
+  <span class="text-slate-400">Customer Care</span>
+  <span class="text-slate-400 mx-1">›</span>
+  <span class="text-on-surface font-medium">Kebiasaan Toko</span>
+</th:block>
+
+<th:block th:fragment="content">
+<div class="p-4 lg:p-10 max-w-7xl mx-auto">
+  <div class="mb-6 lg:mb-8 flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
+    <div>
+      <h2 class="text-2xl lg:text-[2.25rem] font-extrabold text-on-surface leading-tight">Customer Care</h2>
+      <p class="text-on-surface-variant mt-1 text-sm">Klasifikasi kebiasaan belanja tiap mitra, otomatis dari Tagihan Bon. 1 pembelian = 1/24 bulan = 4,17%.</p>
+      <p class="text-xs text-slate-400 mt-1" th:text="'Periode: ' + ${bulanLabel}"></p>
+    </div>
+    <a th:href="@{/customer-care/export(keyword=${keyword},klasifikasi=${klasifikasi},bulan=${bulan})}"
+       class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700 shadow-sm whitespace-nowrap">
+      <span class="material-symbols-outlined text-[18px]">download</span>
+      Export Excel
+    </a>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4 lg:p-5 mb-5">
+    <form th:action="@{/customer-care}" method="get" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div>
+        <label class="block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">Bulan</label>
+        <input type="month" name="bulan" th:value="${bulan}"
+               class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-primary bg-slate-50"/>
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">Cari Toko</label>
+        <input type="text" name="keyword" th:value="${keyword}" placeholder="Nama / kode toko..."
+               class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-primary bg-slate-50"/>
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">Klasifikasi</label>
+        <select name="klasifikasi" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-primary bg-slate-50">
+          <option value="">Semua Klasifikasi</option>
+          <option th:each="k : ${klasifikasiList}" th:value="${k}" th:text="${k}" th:selected="${klasifikasi == k}"></option>
+        </select>
+      </div>
+      <div class="flex items-end gap-2">
+        <button type="submit" class="flex-1 px-5 py-2 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-dim">Terapkan</button>
+        <a th:href="@{/customer-care}" class="px-4 py-2 border border-slate-200 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-50">Reset</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="grid grid-cols-2 lg:grid-cols-6 gap-3 mb-5">
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Tidak Ada</p>
+      <p class="text-2xl font-extrabold text-slate-600 mt-1" th:text="${summary['Tidak Ada'] != null ? summary['Tidak Ada'] : 0}"></p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Buruk</p>
+      <p class="text-2xl font-extrabold text-error mt-1" th:text="${summary['Buruk'] != null ? summary['Buruk'] : 0}"></p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Rentan</p>
+      <p class="text-2xl font-extrabold text-amber-700 mt-1" th:text="${summary['Rentan'] != null ? summary['Rentan'] : 0}"></p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Bagus</p>
+      <p class="text-2xl font-extrabold text-teal-700 mt-1" th:text="${summary['Bagus'] != null ? summary['Bagus'] : 0}"></p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Loyal</p>
+      <p class="text-2xl font-extrabold text-primary mt-1" th:text="${summary['Loyal'] != null ? summary['Loyal'] : 0}"></p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Total Toko Terdaftar</p>
+      <p class="text-2xl font-extrabold text-on-surface mt-1" th:text="${summary['TOTAL'] != null ? summary['TOTAL'] : 0}"></p>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-100">
+    <div class="hidden md:block">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-surface-container-low">
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Kode</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Toko</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant text-right">Pembelian</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant text-right">% Bulan</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Klasifikasi</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant text-right">Total Nilai</th>
+            <th class="px-4 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Terakhir Beli</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:if="${data.isEmpty()}">
+            <td colspan="7" class="px-8 py-16 text-center text-on-surface-variant">
+              <span class="material-symbols-outlined text-4xl block mb-3 opacity-30">reviews</span>
+              <p class="text-sm">Tidak ada mitra pada filter ini</p>
+            </td>
+          </tr>
+          <tr th:each="item : ${data.content}" class="hover:bg-surface-container-low/40 border-t border-slate-50 transition-colors">
+            <td class="px-4 py-4 text-xs font-mono text-on-surface-variant" th:text="${item.mitraKode}"></td>
+            <td class="px-4 py-4 text-sm font-semibold text-on-surface" th:text="${item.mitraNama}"></td>
+            <td class="px-4 py-4 text-sm text-right font-bold text-on-surface" th:text="${item.jumlahPembelian}"></td>
+            <td class="px-4 py-4 text-sm text-right text-on-surface-variant" th:text="${item.persenLabel} + '%'"></td>
+            <td class="px-4 py-4">
+              <span th:switch="${item.klasifikasi}">
+                <span th:case="'Loyal'" class="bg-primary-container text-on-primary-container px-2 py-1 rounded-md text-xs font-bold">Loyal</span>
+                <span th:case="'Bagus'" class="bg-teal-50 text-teal-700 px-2 py-1 rounded-md text-xs font-bold">Bagus</span>
+                <span th:case="'Rentan'" class="bg-amber-50 text-amber-700 px-2 py-1 rounded-md text-xs font-bold">Rentan</span>
+                <span th:case="'Buruk'" class="bg-red-50 text-red-700 px-2 py-1 rounded-md text-xs font-bold">Buruk</span>
+                <span th:case="*" class="bg-slate-100 text-slate-600 px-2 py-1 rounded-md text-xs font-bold">Tidak Ada</span>
+              </span>
+            </td>
+            <td class="px-4 py-4 text-sm text-right" th:text="'Rp ' + ${#numbers.formatInteger(item.totalNilai,0,'COMMA')}"></td>
+            <td class="px-4 py-4 text-sm text-on-surface-variant" th:text="${item.terakhirBeliLabel}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="md:hidden divide-y divide-slate-50">
+      <div th:if="${data.isEmpty()}" class="py-16 text-center text-on-surface-variant">
+        <span class="material-symbols-outlined text-4xl block mb-3 opacity-30">reviews</span>
+        <p class="text-sm">Tidak ada mitra pada filter ini</p>
+      </div>
+      <div th:each="item : ${data.content}" class="p-4">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-on-surface" th:text="${item.mitraNama}"></p>
+            <p class="text-[11px] text-slate-500 font-mono" th:text="${item.mitraKode}"></p>
+            <div class="flex items-center gap-2 mt-1.5 flex-wrap">
+              <span th:switch="${item.klasifikasi}">
+                <span th:case="'Loyal'" class="bg-primary-container text-on-primary-container px-2 py-0.5 rounded text-[10px] font-bold">Loyal</span>
+                <span th:case="'Bagus'" class="bg-teal-50 text-teal-700 px-2 py-0.5 rounded text-[10px] font-bold">Bagus</span>
+                <span th:case="'Rentan'" class="bg-amber-50 text-amber-700 px-2 py-0.5 rounded text-[10px] font-bold">Rentan</span>
+                <span th:case="'Buruk'" class="bg-red-50 text-red-700 px-2 py-0.5 rounded text-[10px] font-bold">Buruk</span>
+                <span th:case="*" class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded text-[10px] font-bold">Tidak Ada</span>
+              </span>
+              <span class="text-[11px] text-slate-500" th:text="${item.jumlahPembelian} + 'x · ' + ${item.persenLabel} + '%'"></span>
+            </div>
+            <p class="text-xs text-on-surface-variant mt-2" th:text="'Nilai: Rp ' + ${#numbers.formatInteger(item.totalNilai,0,'COMMA')} + ' · Terakhir: ' + ${item.terakhirBeliLabel}"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="px-4 lg:px-8 py-4 bg-surface-container-low/30 flex justify-between items-center border-t border-slate-100">
+      <p class="text-[10px] text-on-surface-variant/60 font-medium uppercase">Total: <span th:text="${data.totalElements}"></span> toko terdaftar</p>
+      <div class="flex gap-1" th:if="${totalPages > 1}"
+           th:with="startPage=${totalPages <= 5 ? 0 : (currentPage <= 2 ? 0 : (currentPage >= totalPages - 3 ? totalPages - 5 : currentPage - 2))},
+                    endPage=${totalPages <= 5 ? totalPages - 1 : (currentPage <= 2 ? 4 : (currentPage >= totalPages - 3 ? totalPages - 1 : currentPage + 2))}">
+        <a th:if="${currentPage > 0}" th:href="@{/customer-care(page=${currentPage-1},keyword=${keyword},klasifikasi=${klasifikasi},bulan=${bulan})}"
+           class="h-8 w-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-on-surface-variant hover:bg-slate-50">
+          <span class="material-symbols-outlined text-sm">chevron_left</span>
+        </a>
+        <span th:each="i : ${#numbers.sequence(startPage, endPage)}">
+          <a th:href="@{/customer-care(page=${i},keyword=${keyword},klasifikasi=${klasifikasi},bulan=${bulan})}" th:text="${i + 1}"
+             th:classappend="${i == currentPage} ? 'bg-primary text-white' : 'bg-white border border-slate-200 text-on-surface-variant hover:bg-slate-50'"
+             class="h-8 w-8 flex items-center justify-center rounded-lg text-xs font-bold transition-colors"></a>
+        </span>
+        <a th:if="${currentPage < totalPages - 1}" th:href="@{/customer-care(page=${currentPage+1},keyword=${keyword},klasifikasi=${klasifikasi},bulan=${bulan})}"
+           class="h-8 w-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-on-surface-variant hover:bg-slate-50">
+          <span class="material-symbols-outlined text-sm">chevron_right</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+</th:block>
+</body>
+</html>

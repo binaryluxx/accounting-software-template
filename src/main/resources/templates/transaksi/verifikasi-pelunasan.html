@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(breadcrumb=~{::breadcrumb}, content=~{::content}, extraScript=~{::extraScript})}">
+<head><title>Verifikasi Pelunasan Bon</title></head>
+<body>
+<th:block th:fragment="breadcrumb">
+  <a th:href="@{/tagihan-bon}" class="text-primary hover:underline">Tagihan Bon</a>
+  <span class="text-slate-400 mx-1">›</span>
+  <a th:href="@{/tagihan-bon/detail/{id}(id=${bon.id})}" class="text-primary hover:underline" th:text="${bon.noBon}">BON</a>
+  <span class="text-slate-400 mx-1">›</span>
+  <span class="text-on-surface font-medium">Verifikasi Pelunasan</span>
+</th:block>
+<th:block th:fragment="content">
+<div class="p-4 lg:p-8 max-w-7xl mx-auto space-y-5">
+  <div>
+    <h2 class="text-2xl lg:text-3xl font-extrabold text-on-surface">Verifikasi Pelunasan Bon</h2>
+    <p class="text-on-surface-variant mt-1 text-sm" th:text="${bon.noBon + ' - ' + bon.mitraNama}">BON</p>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-6">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+      <div><p class="text-xs text-on-surface-variant">No Bon</p><p class="font-semibold mt-1" th:text="${bon.noBon}"></p></div>
+      <div><p class="text-xs text-on-surface-variant">Mitra</p><p class="font-semibold mt-1" th:text="${bon.mitraNama}"></p></div>
+      <div><p class="text-xs text-on-surface-variant">Status Saat Ini</p><p class="font-semibold mt-1 text-fuchsia-700" th:text="${@bonService.resolveDisplayPaymentStatus(bon)}"></p></div>
+      <div><p class="text-xs text-on-surface-variant">Metode Pembayaran</p><p class="font-semibold mt-1" th:text="${bon.pembayaran != null ? bon.pembayaran.metodePembayaran : '-'}"></p></div>
+      <div><p class="text-xs text-on-surface-variant">Tanggal Pembayaran</p><p class="font-semibold mt-1" th:text="${bon.pembayaran != null and bon.pembayaran.tanggalPembayaran != null ? #temporals.format(bon.pembayaran.tanggalPembayaran,'dd/MM/yyyy') : '-'}"></p></div>
+      <div><p class="text-xs text-on-surface-variant">Nominal Dibayar</p><p class="font-semibold mt-1">Rp <span th:text="${#numbers.formatInteger(@bonService.getTotalTerbayar(bon),0,'COMMA')}">0</span></p></div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
+    <div class="px-6 py-4 border-b border-slate-100">
+      <h3 class="text-sm font-bold uppercase tracking-wider text-on-surface-variant">Rincian Item Bon</h3>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead class="bg-slate-50 text-on-surface-variant uppercase text-[11px] tracking-wider">
+        <tr>
+          <th class="px-6 py-3 text-left">Jenis Barang</th>
+          <th class="px-6 py-3 text-left">Ukuran</th>
+          <th class="px-6 py-3 text-center">Jumlah</th>
+          <th class="px-6 py-3 text-right">Harga / Unit</th>
+          <th class="px-6 py-3 text-right">Subtotal</th>
+        </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+        <tr th:if="${bon.items == null or #lists.isEmpty(bon.items)}">
+          <td colspan="5" class="px-6 py-8 text-center text-slate-400">Belum ada rincian item bon.</td>
+        </tr>
+        <tr th:each="item : ${bon.items}">
+          <td class="px-6 py-3 font-medium text-on-surface" th:text="${item.jenisBarangNama != null and !#strings.isEmpty(item.jenisBarangNama) ? item.jenisBarangNama : item.jenisBarang}">Jenis</td>
+          <td class="px-6 py-3 text-on-surface" th:text="${item.ukuranBarangNama != null and !#strings.isEmpty(item.ukuranBarangNama) ? item.ukuranBarangNama : item.ukuranBarang}">Ukuran</td>
+          <td class="px-6 py-3 text-center text-on-surface" th:text="${#numbers.formatInteger(item.jumlahKirim != null ? item.jumlahKirim : 0,0,'COMMA') + ' unit'}">0 unit</td>
+          <td class="px-6 py-3 text-right text-on-surface">Rp <span th:text="${#numbers.formatInteger(item.hargaSatuan != null ? item.hargaSatuan : 0,0,'COMMA')}">0</span></td>
+          <td class="px-6 py-3 text-right font-semibold text-on-surface">Rp <span th:text="${#numbers.formatInteger(item.totalHarga != null ? item.totalHarga : 0,0,'COMMA')}">0</span></td>
+        </tr>
+        </tbody>
+        <tfoot class="bg-slate-50 border-t border-slate-100 text-sm">
+        <tr>
+          <td colspan="3" class="px-6 py-3">
+            <div class="flex flex-col gap-1 text-on-surface-variant">
+              <span>Total tagihan: <span class="font-semibold text-on-surface">Rp <span th:text="${#numbers.formatInteger(bon.totalHarga != null ? bon.totalHarga : 0,0,'COMMA')}">0</span></span></span>
+              <span>Diskon: <span class="font-semibold text-on-surface">Rp <span th:text="${#numbers.formatInteger(bon.diskon != null ? bon.diskon : 0,0,'COMMA')}">0</span></span></span>
+            </div>
+          </td>
+          <td colspan="2" class="px-6 py-3 text-right">
+            <div class="flex flex-col gap-1">
+              <span class="text-on-surface-variant">Total unit</span>
+              <span class="font-bold text-primary" th:text="${#numbers.formatInteger(bon.totalUnit != null ? bon.totalUnit : 0,0,'COMMA') + ' unit'}">0 unit</span>
+            </div>
+          </td>
+        </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-6">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-4">Bukti Pembayaran</h3>
+      <div th:if="${bon.pembayaran == null or bon.pembayaran.buktiBayarPath == null}" class="text-sm text-slate-400">Belum ada bukti pembayaran.</div>
+      <div th:if="${bon.pembayaran != null and bon.pembayaran.buktiBayarPath != null}" class="space-y-3">
+        <a th:href="@{'/' + ${bon.pembayaran.buktiBayarPath}}" target="_blank" class="inline-flex items-center gap-2 text-sm text-primary hover:underline">
+          <span class="material-symbols-outlined text-[16px]">download</span>Unduh bukti pembayaran
+        </a>
+        <button th:if="${#strings.endsWith(#strings.toLowerCase(bon.pembayaran.buktiBayarPath), '.pdf')}"
+                type="button"
+                th:attr="data-preview-url=@{/tagihan-bon/pelunasan/{id}/preview/pembayaran(id=${bon.id})},data-preview-data-url=@{/tagihan-bon/pelunasan/{id}/preview-data/pembayaran(id=${bon.id})},data-preview-title='Bukti Pembayaran PDF'"
+                onclick="openPelunasanPdfModal(this)"
+                class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold hover:bg-slate-200 transition-colors">
+          <span class="material-symbols-outlined text-[16px]">picture_as_pdf</span>Lihat PDF
+        </button>
+        <div class="rounded-xl border border-slate-200 overflow-hidden bg-slate-50 min-h-[320px] flex items-center justify-center">
+          <img th:if="${#strings.endsWith(#strings.toLowerCase(bon.pembayaran.buktiBayarPath), '.jpg') or #strings.endsWith(#strings.toLowerCase(bon.pembayaran.buktiBayarPath), '.jpeg') or #strings.endsWith(#strings.toLowerCase(bon.pembayaran.buktiBayarPath), '.png') or #strings.endsWith(#strings.toLowerCase(bon.pembayaran.buktiBayarPath), '.webp')}"
+               th:src="@{/tagihan-bon/pelunasan/{id}/preview/pembayaran(id=${bon.id})}" class="max-h-[520px] w-auto object-contain" alt="Bukti pembayaran"/>
+          <div th:if="${#strings.endsWith(#strings.toLowerCase(bon.pembayaran.buktiBayarPath), '.pdf')}"
+               class="flex flex-col items-center justify-center text-center px-6 py-10 text-slate-500">
+            <span class="material-symbols-outlined text-4xl text-red-500 mb-3">picture_as_pdf</span>
+            <p class="text-sm font-semibold">Preview PDF dibuka lewat modal.</p>
+            <p class="text-xs mt-1">Klik tombol <span class="font-semibold">Lihat PDF</span> untuk melihat file.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-6">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-4">Bukti Bon Fisik</h3>
+      <div th:if="${bon.pembayaran == null or bon.pembayaran.buktiBonFisikPath == null}" class="text-sm text-slate-400">Belum ada bukti bon fisik.</div>
+      <div th:if="${bon.pembayaran != null and bon.pembayaran.buktiBonFisikPath != null}" class="space-y-3">
+        <a th:href="@{'/' + ${bon.pembayaran.buktiBonFisikPath}}" target="_blank" class="inline-flex items-center gap-2 text-sm text-primary hover:underline">
+          <span class="material-symbols-outlined text-[16px]">download</span>Unduh bukti bon fisik
+        </a>
+        <button th:if="${#strings.endsWith(#strings.toLowerCase(bon.pembayaran.buktiBonFisikPath), '.pdf')}"
+                type="button"
+                th:attr="data-preview-url=@{/tagihan-bon/pelunasan/{id}/preview/bon-fisik(id=${bon.id})},data-preview-data-url=@{/tagihan-bon/pelunasan/{id}/preview-data/bon-fisik(id=${bon.id})},data-preview-title='Bukti Bon Fisik PDF'"
+                onclick="openPelunasanPdfModal(this)"
+                class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold hover:bg-slate-200 transition-colors">
+          <span class="material-symbols-outlined text-[16px]">picture_as_pdf</span>Lihat PDF
+        </button>
+        <div class="rounded-xl border border-slate-200 overflow-hidden bg-slate-50 min-h-[320px] flex items-center justify-center">
+          <img th:if="${#strings.endsWith(#strings.toLowerCase(bon.pembayaran.buktiBonFisikPath), '.jpg') or #strings.endsWith(#strings.toLowerCase(bon.pembayaran.buktiBonFisikPath), '.jpeg') or #strings.endsWith(#strings.toLowerCase(bon.pembayaran.buktiBonFisikPath), '.png') or #strings.endsWith(#strings.toLowerCase(bon.pembayaran.buktiBonFisikPath), '.webp')}"
+               th:src="@{/tagihan-bon/pelunasan/{id}/preview/bon-fisik(id=${bon.id})}" class="max-h-[520px] w-auto object-contain" alt="Bukti bon fisik"/>
+          <div th:if="${#strings.endsWith(#strings.toLowerCase(bon.pembayaran.buktiBonFisikPath), '.pdf')}"
+               class="flex flex-col items-center justify-center text-center px-6 py-10 text-slate-500">
+            <span class="material-symbols-outlined text-4xl text-red-500 mb-3">picture_as_pdf</span>
+            <p class="text-sm font-semibold">Preview PDF dibuka lewat modal.</p>
+            <p class="text-xs mt-1">Klik tombol <span class="font-semibold">Lihat PDF</span> untuk melihat file.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-6">
+    <div class="flex flex-col sm:flex-row gap-3 sm:justify-end">
+      <form th:if="${perm.can('TRANSAKSI_VERIFY_PELUNASAN')}" th:action="@{/tagihan-bon/pelunasan/{id}/terima(id=${bon.id})}" method="post">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+        <button type="submit" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-xl text-sm font-semibold hover:bg-emerald-700 transition-colors">
+          <span class="material-symbols-outlined text-[16px]">verified</span>
+          <span>Verifikasi Pelunasan</span>
+        </button>
+      </form>
+      <form th:if="${perm.can('TRANSAKSI_VERIFY_PELUNASAN')}" th:action="@{/tagihan-bon/pelunasan/{id}/tolak(id=${bon.id})}" method="post" class="flex flex-col sm:flex-row gap-3 sm:items-center">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+        <input type="text" name="alasanTolakVerifikasi" placeholder="Alasan penolakan" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm min-w-[240px]"/>
+        <button type="submit" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-red-500 text-white rounded-xl text-sm font-semibold hover:bg-red-600 transition-colors">
+          <span class="material-symbols-outlined text-[16px]">close</span>
+          <span>Tolak Verifikasi</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div id="pelunasanPdfModal" class="fixed inset-0 z-[70] hidden">
+    <div class="absolute inset-0 bg-slate-900/60" onclick="closePelunasanPdfModal()"></div>
+    <div class="relative mx-auto mt-6 w-[95%] max-w-6xl rounded-2xl bg-white shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between gap-4 px-5 py-4 border-b border-slate-100">
+        <div>
+          <h3 id="pelunasanPdfModalTitle" class="text-lg font-bold text-on-surface">Preview PDF</h3>
+          <p class="text-xs text-on-surface-variant mt-1">Gunakan tombol download jika browser tidak bisa menampilkan PDF.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="hidden sm:flex items-center gap-2 mr-2">
+            <button type="button" id="pelunasanPdfPrevBtn"
+                    onclick="changePelunasanPdfPage(-1)"
+                    class="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed">
+              <span class="material-symbols-outlined text-[18px]">chevron_left</span>
+            </button>
+            <span id="pelunasanPdfPageInfo" class="text-xs font-semibold text-slate-600 min-w-[72px] text-center">- / -</span>
+            <button type="button" id="pelunasanPdfNextBtn"
+                    onclick="changePelunasanPdfPage(1)"
+                    class="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed">
+              <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+            </button>
+          </div>
+          <a id="pelunasanPdfModalDownload" href="#" target="_blank"
+             class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary-dim transition-colors">
+            <span class="material-symbols-outlined text-[16px]">download</span>Download
+          </a>
+          <button type="button" onclick="closePelunasanPdfModal()"
+                  class="w-10 h-10 rounded-xl hover:bg-slate-100 text-slate-500 flex items-center justify-center">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+      </div>
+      <div class="bg-slate-50 min-h-[75vh]">
+        <div id="pelunasanPdfModalCanvasWrap" class="w-full h-[75vh] overflow-auto hidden p-4">
+          <div class="min-h-full flex items-start justify-center">
+            <canvas id="pelunasanPdfCanvas" class="bg-white shadow-sm max-w-full"></canvas>
+          </div>
+        </div>
+        <div id="pelunasanPdfModalLoading" class="h-[75vh] flex items-center justify-center text-slate-500 text-sm">Memuat preview PDF...</div>
+        <div id="pelunasanPdfModalError" class="h-[75vh] hidden items-center justify-center text-center px-8">
+          <div>
+            <span class="material-symbols-outlined text-5xl text-red-400 mb-3">error</span>
+            <p class="text-sm font-semibold text-slate-700">Preview PDF belum bisa ditampilkan.</p>
+            <p class="text-xs text-slate-500 mt-2">Silakan gunakan tombol download untuk membuka file.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</th:block>
+<th:block th:fragment="extraScript">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+  let pelunasanPdfBlobUrl = null;
+  let pelunasanPdfDocument = null;
+  let pelunasanPdfPage = 1;
+  let pelunasanPdfRendering = false;
+  let pelunasanPdfPendingPage = null;
+
+  if (window['pdfjsLib']) {
+    window['pdfjsLib'].GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+
+  async function openPelunasanPdfModal(button) {
+    const modal = document.getElementById('pelunasanPdfModal');
+    const title = document.getElementById('pelunasanPdfModalTitle');
+    const canvasWrap = document.getElementById('pelunasanPdfModalCanvasWrap');
+    const loading = document.getElementById('pelunasanPdfModalLoading');
+    const error = document.getElementById('pelunasanPdfModalError');
+    const download = document.getElementById('pelunasanPdfModalDownload');
+
+    closePelunasanPdfBlob();
+    title.textContent = button.dataset.previewTitle || 'Preview PDF';
+    download.href = button.dataset.previewUrl || '#';
+    canvasWrap.classList.add('hidden');
+    error.classList.add('hidden');
+    error.classList.remove('flex');
+    loading.classList.remove('hidden');
+    modal.classList.remove('hidden');
+    document.body.classList.add('overflow-hidden');
+
+    try {
+      if (!window['pdfjsLib']) {
+        throw new Error('PDF.js tidak tersedia');
+      }
+      const response = await fetch(button.dataset.previewDataUrl, { credentials: 'same-origin' });
+      if (!response.ok) {
+        throw new Error('Gagal memuat PDF');
+      }
+      const payload = await response.json();
+      const binary = atob(payload.base64 || '');
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      const blob = new Blob([bytes], { type: payload.contentType || 'application/pdf' });
+      pelunasanPdfBlobUrl = URL.createObjectURL(blob);
+      pelunasanPdfDocument = await window['pdfjsLib'].getDocument({ data: bytes }).promise;
+      pelunasanPdfPage = 1;
+      loading.classList.add('hidden');
+      canvasWrap.classList.remove('hidden');
+      renderPelunasanPdfPage(pelunasanPdfPage);
+    } catch (e) {
+      loading.classList.add('hidden');
+      error.classList.remove('hidden');
+      error.classList.add('flex');
+    }
+  }
+
+  async function renderPelunasanPdfPage(pageNumber) {
+    if (!pelunasanPdfDocument) {
+      return;
+    }
+    if (pelunasanPdfRendering) {
+      pelunasanPdfPendingPage = pageNumber;
+      return;
+    }
+
+    const canvas = document.getElementById('pelunasanPdfCanvas');
+    const pageInfo = document.getElementById('pelunasanPdfPageInfo');
+    const prevBtn = document.getElementById('pelunasanPdfPrevBtn');
+    const nextBtn = document.getElementById('pelunasanPdfNextBtn');
+    pelunasanPdfRendering = true;
+
+    try {
+      const page = await pelunasanPdfDocument.getPage(pageNumber);
+      const baseViewport = page.getViewport({ scale: 1 });
+      const maxWidth = Math.min(window.innerWidth * 0.82, 980);
+      const scale = Math.max(0.8, maxWidth / baseViewport.width);
+      const viewport = page.getViewport({ scale });
+      const context = canvas.getContext('2d');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      await page.render({ canvasContext: context, viewport }).promise;
+      pelunasanPdfPage = pageNumber;
+      pageInfo.textContent = `${pageNumber} / ${pelunasanPdfDocument.numPages}`;
+      prevBtn.disabled = pageNumber <= 1;
+      nextBtn.disabled = pageNumber >= pelunasanPdfDocument.numPages;
+    } finally {
+      pelunasanPdfRendering = false;
+      if (pelunasanPdfPendingPage !== null && pelunasanPdfPendingPage !== pelunasanPdfPage) {
+        const nextPage = pelunasanPdfPendingPage;
+        pelunasanPdfPendingPage = null;
+        renderPelunasanPdfPage(nextPage);
+      } else {
+        pelunasanPdfPendingPage = null;
+      }
+    }
+  }
+
+  function changePelunasanPdfPage(delta) {
+    if (!pelunasanPdfDocument) {
+      return;
+    }
+    const targetPage = pelunasanPdfPage + delta;
+    if (targetPage < 1 || targetPage > pelunasanPdfDocument.numPages) {
+      return;
+    }
+    renderPelunasanPdfPage(targetPage);
+  }
+
+  function closePelunasanPdfBlob() {
+    pelunasanPdfDocument = null;
+    pelunasanPdfPage = 1;
+    pelunasanPdfPendingPage = null;
+    pelunasanPdfRendering = false;
+    const canvas = document.getElementById('pelunasanPdfCanvas');
+    if (canvas) {
+      const context = canvas.getContext('2d');
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+    const pageInfo = document.getElementById('pelunasanPdfPageInfo');
+    if (pageInfo) {
+      pageInfo.textContent = '- / -';
+    }
+    const prevBtn = document.getElementById('pelunasanPdfPrevBtn');
+    const nextBtn = document.getElementById('pelunasanPdfNextBtn');
+    if (prevBtn) prevBtn.disabled = true;
+    if (nextBtn) nextBtn.disabled = true;
+    if (pelunasanPdfBlobUrl) {
+      URL.revokeObjectURL(pelunasanPdfBlobUrl);
+      pelunasanPdfBlobUrl = null;
+    }
+  }
+
+  function closePelunasanPdfModal() {
+    const modal = document.getElementById('pelunasanPdfModal');
+    const canvasWrap = document.getElementById('pelunasanPdfModalCanvasWrap');
+    const error = document.getElementById('pelunasanPdfModalError');
+    const loading = document.getElementById('pelunasanPdfModalLoading');
+
+    closePelunasanPdfBlob();
+    modal.classList.add('hidden');
+    canvasWrap.classList.add('hidden');
+    error.classList.add('hidden');
+    error.classList.remove('flex');
+    loading.classList.remove('hidden');
+    document.body.classList.remove('overflow-hidden');
+  }
+</script>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(breadcrumb=~{::breadcrumb}, content=~{::content}, extraScript=~{::extraScript})}">
+<head><title>Form Bon</title></head>
+<body>
+<th:block th:fragment="breadcrumb">
+  <a th:href="@{/perjalanan}" class="text-primary hover:underline">Perjalanan</a>
+  <span class="text-slate-400 mx-1">></span>
+  <span class="text-on-surface font-medium" th:text="${isEdit} ? 'Edit Perjalanan' : 'Tambah Perjalanan'"></span>
+</th:block>
+
+<th:block th:fragment="content">
+<div class="p-4 lg:p-8 max-w-6xl mx-auto">
+  <div class="mb-6">
+    <h2 class="text-2xl lg:text-3xl font-extrabold text-on-surface"
+        th:text="${isEdit} ? 'Edit Perjalanan' : 'Tambah Perjalanan Baru'"></h2>
+    <p class="text-on-surface-variant mt-1 text-sm">Satu bon mewakili satu mitra atau toko, dan di dalamnya kamu bisa menambahkan banyak rincian barang.</p>
+  </div>
+
+  <div id="formValidationError"
+       class="hidden mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+    <span class="material-symbols-outlined text-[20px] leading-none">error</span>
+    <div>
+      <p class="font-bold">Masih ada input wajib yang belum diisi.</p>
+      <p id="formValidationErrorText" class="mt-1 text-xs font-medium text-red-700">Lengkapi field yang wajib terlebih dahulu.</p>
+    </div>
+  </div>
+
+  <form th:action="${isEdit} ? @{/perjalanan/update/{id}(id=${id})} : @{/perjalanan/tambah}"
+        method="post" enctype="multipart/form-data" id="perjalananForm">
+    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-6 mb-5">
+      <h3 class="font-bold text-on-surface mb-5 flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary text-[20px]">local_shipping</span> Data Perjalanan
+      </h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-2">Tanggal Berangkat <span class="text-error">*</span></label>
+          <div class="relative">
+            <input type="hidden" name="tanggalBerangkat" th:value="${req.tanggalBerangkat}" id="tanggalBerangkatValue" required/>
+            <input type="text" id="tanggalBerangkatDisplay"
+                   th:value="${req.tanggalBerangkat != null ? #temporals.format(req.tanggalBerangkat,'dd/MM/yyyy') : ''}"
+                   placeholder="dd/mm/yyyy" required
+                   class="w-full px-4 py-2.5 bg-white border border-outline-variant rounded-lg outline-none text-sm focus:ring-1 focus:ring-primary focus:border-primary pr-10"/>
+            <span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px] pointer-events-none">calendar_month</span>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1">Hari berangkat akan tersimpan otomatis sesuai tanggal yang dipilih.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-2">Pengantaran Via <span class="text-error">*</span></label>
+          <select name="modaTransportasi" required
+                  class="w-full px-4 py-2.5 bg-white border border-outline-variant rounded-lg outline-none text-sm focus:ring-1 focus:ring-primary focus:border-primary">
+            <option value="">-- Pilih Pengantaran --</option>
+            <option th:each="item : ${pengantaranViaList}"
+                    th:value="${item.id}"
+                    th:text="${item.nama}"
+                    th:selected="${req.modaTransportasi == item.id}"></option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-2">Keterangan Perjalanan</label>
+          <input type="text" name="keterangan" th:value="${req.keterangan}" placeholder="Opsional"
+                 class="w-full px-4 py-2.5 bg-white border border-outline-variant rounded-lg outline-none text-sm focus:ring-1 focus:ring-primary focus:border-primary"/>
+        </div>
+      </div>
+
+      <div class="mt-4">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-2">Dokumentasi Pengantaran</label>
+        <div id="uploadSizeError" class="hidden mb-3 flex items-center gap-2 bg-red-50 border border-red-200 text-red-800 px-3 py-2.5 rounded-lg text-xs font-medium">
+          <span class="material-symbols-outlined text-[18px]">warning</span>
+          <span>Ukuran file melebihi batas maksimal 3MB.</span>
+        </div>
+        <label for="dokumentasi"
+               class="flex flex-col items-center justify-center border-2 border-dashed border-slate-200 rounded-xl p-5 cursor-pointer hover:border-primary hover:bg-primary/5 transition-all">
+          <span class="material-symbols-outlined text-3xl mb-2" id="uploadIcon" style="color:#94a3b8">upload_file</span>
+          <span class="text-sm text-on-surface-variant text-center" id="uploadLabel">Pilih foto atau PDF</span>
+          <span class="text-xs text-slate-400 mt-1">PNG, JPG, JPEG, PDF (Maks. 3MB)</span>
+          <input type="file" id="dokumentasi" name="dokumentasi" accept=".png,.jpg,.jpeg,.pdf" class="hidden" onchange="updateDokumentasi(this)"/>
+        </label>
+        <div th:if="${req.dokumentasiPath != null and !#strings.isEmpty(req.dokumentasiPath)}"
+             class="mt-3 rounded-lg border border-teal-100 bg-teal-50 px-3 py-2 text-xs text-teal-700">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-sm">attach_file</span>
+            <span>Dokumentasi tersimpan:</span>
+            <a th:href="@{'/' + ${req.dokumentasiPath}}" target="_blank" class="font-semibold hover:underline"
+               th:text="${#strings.substringAfter(req.dokumentasiPath, 'uploads/perjalanan/')}">dokumen.pdf</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Logistik Rute -->
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-6 mb-5">
+      <h3 class="font-bold text-on-surface mb-1 flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary text-[20px]">local_gas_station</span> Logistik Rute
+      </h3>
+      <p class="text-xs text-on-surface-variant mb-5">Isi BBM dan kilometer. Biaya BBM serta konsumsi km/liter dihitung otomatis.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-2">Konsumsi BBM (liter)</label>
+          <input type="number" name="bbmLiter" id="bbmLiter" th:value="${req.bbmLiter}" min="0" step="0.01" placeholder="contoh: 5.5"
+                 class="w-full px-4 py-2.5 bg-white border border-outline-variant rounded-lg outline-none text-sm focus:ring-1 focus:ring-primary focus:border-primary"/>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-2">Harga BBM / liter (Rp)</label>
+          <input type="number" name="bbmHargaPerLiter" id="bbmHargaPerLiter" th:value="${req.bbmHargaPerLiter}" min="0" step="1" placeholder="contoh: 13000"
+                 class="w-full px-4 py-2.5 bg-white border border-outline-variant rounded-lg outline-none text-sm focus:ring-1 focus:ring-primary focus:border-primary"/>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-2">Biaya BBM (otomatis)</label>
+          <input type="text" id="bbmBiayaPreview" readonly placeholder="-"
+                 class="w-full px-4 py-2.5 bg-slate-50 border border-outline-variant rounded-lg outline-none text-sm"/>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-2">Odometer Awal (km)</label>
+          <input type="number" name="odometerAwal" id="odometerAwal" th:value="${req.odometerAwal}" min="0" step="1" placeholder="opsional"
+                 class="w-full px-4 py-2.5 bg-white border border-outline-variant rounded-lg outline-none text-sm focus:ring-1 focus:ring-primary focus:border-primary"/>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-2">Odometer Akhir (km)</label>
+          <input type="number" name="odometerAkhir" id="odometerAkhir" th:value="${req.odometerAkhir}" min="0" step="1" placeholder="opsional"
+                 class="w-full px-4 py-2.5 bg-white border border-outline-variant rounded-lg outline-none text-sm focus:ring-1 focus:ring-primary focus:border-primary"/>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-2">Jarak Aktual (km)</label>
+          <input type="number" name="jarakAktualKm" id="jarakAktualKm" th:value="${req.jarakAktualKm}" min="0" step="0.1" placeholder="otomatis dari odometer"
+                 class="w-full px-4 py-2.5 bg-white border border-outline-variant rounded-lg outline-none text-sm focus:ring-1 focus:ring-primary focus:border-primary"/>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-2">Estimasi Jarak Rute (km)</label>
+          <input type="number" name="estimasiJarakKm" id="estimasiJarakKm" th:value="${req.estimasiJarakKm}" min="0" step="0.1" placeholder="contoh: 24"
+                 class="w-full px-4 py-2.5 bg-white border border-outline-variant rounded-lg outline-none text-sm focus:ring-1 focus:ring-primary focus:border-primary"/>
+          <p class="text-[11px] text-slate-400 mt-1">Perhitungan otomatis dari peta aktif pada tahap optimasi rute.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-2">Konsumsi (km/liter, otomatis)</label>
+          <input type="text" id="konsumsiPreview" readonly placeholder="-"
+                 class="w-full px-4 py-2.5 bg-slate-50 border border-outline-variant rounded-lg outline-none text-sm"/>
+        </div>
+      </div>
+    </div>
+
+    <div id="pageData" class="hidden"
+         th:attr="data-mitra=${mitraListJson},
+                data-jenis=${jenisListJson},
+                data-ukuran=${ukuranJson},
+                data-harga=${hargaListJson},
+                data-items=${existingItemsJson},
+                data-locked-items=${lockedExistingItemsJson},
+                data-selected-locked-ids=${selectedLockedBonIdsJson},
+                data-perjalanan-id=${perjalananId}"></div>
+
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-6 mb-5">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="font-bold text-on-surface flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary text-[20px]">receipt_long</span>
+          Daftar Bon
+          <span id="bonCount" class="text-xs font-normal bg-primary-container text-on-primary-container px-2 py-0.5 rounded-full">0 Bon</span>
+        </h3>
+        <button type="button" onclick="addBon(null)"
+                class="flex items-center gap-1.5 px-3 py-2 bg-primary-container text-on-primary-container rounded-lg text-xs font-bold hover:bg-primary/20 transition-all">
+          <span class="material-symbols-outlined text-[16px]">add</span> Tambah Bon
+        </button>
+      </div>
+
+      <div th:if="${itemError}" class="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 text-xs px-3 py-2.5 rounded-lg mb-4">
+        <span class="material-symbols-outlined text-base">error</span> <span th:text="${itemError}"></span>
+      </div>
+      <div id="itemErrMsg" class="hidden flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 text-xs px-3 py-2.5 rounded-lg mb-4">
+        <span class="material-symbols-outlined text-base">error</span> Minimal 1 bon dengan rincian barang harus ditambahkan.
+      </div>
+      <div id="stockErrMsg" class="hidden flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 text-xs px-3 py-2.5 rounded-lg mb-4">
+        <span class="material-symbols-outlined text-base">warning</span> Ada rincian bon yang melebihi stok tersedia.
+      </div>
+
+      <div id="bonContainer" class="space-y-4"></div>
+
+      <div id="emptyState" class="py-10 text-center text-on-surface-variant">
+        <span class="material-symbols-outlined text-4xl block mb-2 opacity-30">receipt_long</span>
+        <p class="text-sm">Belum ada bon. Klik "Tambah Bon".</p>
+      </div>
+
+      <div id="summaryRow" class="hidden mt-4 pt-4 border-t border-slate-100 flex justify-between items-center bg-slate-50 rounded-xl px-4 py-3">
+        <span class="text-xs font-bold text-on-surface-variant">Ringkasan</span>
+        <div class="flex gap-6 text-sm font-bold">
+          <span class="text-slate-700"><span id="sumUnit">0</span> unit</span>
+          <span class="text-primary">Rp <span id="sumNilai">0</span></span>
+        </div>
+      </div>
+    </div>
+
+    <div th:if="${isEdit}" class="bg-white rounded-xl border border-slate-100 shadow-sm p-6 mb-5">
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <h3 class="font-bold text-on-surface flex items-center gap-2">
+            <span class="material-symbols-outlined text-amber-600 text-[20px]">receipt_long</span>
+            Bon Existing / Hutang
+            <span id="lockedBonCount" class="text-xs font-normal bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full">0 Bon</span>
+          </h3>
+          <p class="text-xs text-on-surface-variant mt-1">Bon existing tetap tampil detailnya, tidak bisa diedit dari menu perjalanan, tapi masih bisa dilepas jika salah pilih.</p>
+        </div>
+      </div>
+      <div id="lockedBonContainer" class="space-y-4"></div>
+      <div id="lockedBonEmptyState" class="hidden rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-on-surface-variant">
+        Tidak ada bon existing terkunci pada perjalanan ini.
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-6 mb-5">
+      <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-5">
+        <div>
+          <h3 class="font-bold text-on-surface flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary text-[20px]">inventory_2</span>
+            <span th:text="${isEdit} ? 'Tambah Bon Existing Lainnya' : 'Pilih Bon Existing'">Pilih Bon Existing</span>
+            <span id="selectedExistingBonCount" class="text-xs font-normal bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">0 Bon</span>
+          </h3>
+          <p class="text-xs text-on-surface-variant mt-1"
+             th:text="${isEdit}
+               ? 'Tambahkan bon hutang lain ke perjalanan ini (maks. 300 bon belum lunas terbaru). Bon yang sudah ditempel tetap tampil di section atas dan masih bisa dilepas jika salah pilih.'
+               : 'Pilih bon hutang yang belum lunas untuk dibawa ke perjalanan ini (maks. 300 bon terbaru).'">
+            Pilih bon hutang yang belum lunas untuk dibawa ke perjalanan ini.
+          </p>
+        </div>
+        <div class="w-full sm:max-w-xs">
+          <input type="text" id="existingBonSearch" placeholder="Cari no bon / perjalanan / mitra..."
+                 class="w-full px-4 py-2.5 bg-white border border-outline-variant rounded-lg outline-none text-sm focus:ring-1 focus:ring-primary focus:border-primary"/>
+        </div>
+      </div>
+
+      <div class="space-y-3 max-h-[420px] overflow-y-auto pr-1" id="existingBonList">
+        <label th:each="item : ${availableBonList}"
+               class="existing-bon-option flex items-start gap-3 rounded-2xl border border-slate-200 px-4 py-4 cursor-pointer hover:border-primary/40 hover:bg-slate-50 transition-all"
+               th:attr="data-search=${(#strings.toLowerCase(item.noBon) + ' ' + #strings.toLowerCase(item.noPerjalanan) + ' ' + #strings.toLowerCase(item.mitraNama))}">
+          <input type="checkbox" name="selectedBonIds"
+                 th:value="${item.id}"
+                 th:checked="${req.selectedBonIds != null and #lists.contains(req.selectedBonIds, item.id)}"
+                 class="existing-bon-checkbox mt-1 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"/>
+          <div class="flex-1 min-w-0">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <p class="font-bold text-sm text-on-surface" th:text="${item.noBon}">BON-20260420-001</p>
+                <p class="text-xs text-slate-400 mt-1" th:text="${item.noPerjalanan != null ? item.noPerjalanan : '-'}">PJ-20260420-001</p>
+              </div>
+              <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold"
+                    th:classappend="${item.statusBayar == 'Lunas'} ? ' bg-emerald-50 text-emerald-700' : ' bg-amber-50 text-amber-700'"
+                    th:text="${item.statusBayar}">Belum Lunas</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3 text-xs">
+              <div>
+                <p class="uppercase tracking-wider font-bold text-slate-400 mb-1">Mitra</p>
+                <p class="font-semibold text-on-surface" th:text="${item.mitraNama}">Toko Maju</p>
+              </div>
+              <div>
+                <p class="uppercase tracking-wider font-bold text-slate-400 mb-1">Total Unit</p>
+                <p class="font-semibold text-on-surface" th:text="${#numbers.formatInteger(item.totalUnit,0,'COMMA')} + ' unit'">50 unit</p>
+              </div>
+              <div>
+                <p class="uppercase tracking-wider font-bold text-slate-400 mb-1">Total Nilai</p>
+                <p class="font-semibold text-primary">Rp <span th:text="${#numbers.formatInteger(item.totalHarga,0,'COMMA')}">250,000</span></p>
+              </div>
+            </div>
+          </div>
+        </label>
+
+        <div th:if="${#lists.isEmpty(availableBonList)}"
+             class="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-on-surface-variant">
+          <span th:text="${isEdit} ? 'Belum ada bon existing lain yang bisa ditambahkan.' : 'Belum ada bon existing yang bisa dipilih.'">
+            Belum ada bon existing yang bisa dipilih.
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-col sm:flex-row gap-3">
+      <a th:href="@{/perjalanan}" class="flex items-center justify-center gap-2 px-5 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-slate-50">Batal</a>
+      <button type="button" onclick="submitForm()"
+              class="flex items-center justify-center gap-2 px-6 py-2.5 bg-primary text-white rounded-xl text-sm font-bold hover:bg-primary-dim transition-all shadow-lg shadow-primary/10 active:scale-95">
+        <span class="material-symbols-outlined text-[16px]" th:text="${isEdit} ? 'sync' : 'save'"></span>
+        <span th:text="${isEdit} ? 'Update Perjalanan' : 'Simpan Perjalanan'"></span>
+      </button>
+    </div>
+  </form>
+</div>
+</th:block>
+
+<th:block th:fragment="extraScript">
+<script th:inline="javascript">
+const _d = document.getElementById('pageData').dataset;
+const mitraList = JSON.parse(_d.mitra || '[]').sort((a, b) => {
+  const aName = (a?.namaToko || '').toLowerCase();
+  const bName = (b?.namaToko || '').toLowerCase();
+  return aName.localeCompare(bName, 'id');
+});
+const jenisBarangList = JSON.parse(_d.jenis || '[]');
+const ukuranByJenis = JSON.parse(_d.ukuran || '{}');
+const jenisHargaList = JSON.parse(_d.harga || '[]');
+const existingBons = JSON.parse(_d.items || '[]');
+const lockedExistingBons = JSON.parse(_d.lockedItems || '[]');
+const selectedLockedBonIds = JSON.parse(_d.selectedLockedIds || '[]');
+const currentPerjalananId = _d.perjalananId || '';
+const existingDokumentasi = /*[[${req.dokumentasiPath != null ? #strings.substringAfter(req.dokumentasiPath, 'uploads/perjalanan/') : ''}]]*/ '';
+
+let bonIdx = 0;
+
+function buildUkuranOpts(jenisBarangId, selectedId) {
+  const spec = ukuranByJenis[jenisBarangId] || [];
+  const all = ukuranByJenis['all'] || [];
+  return [...spec, ...all].map(u =>
+    `<option value="${u.id}" ${selectedId === u.id ? 'selected' : ''}>${u.nama}</option>`
+  ).join('');
+}
+
+function buildMitraOptions(selectedId, keyword = '') {
+  const normalizedKeyword = (keyword || '').trim().toLowerCase();
+  const filteredMitra = mitraList.filter((mitra) => {
+    if (!normalizedKeyword) return true;
+    const nama = (mitra?.namaToko || '').toLowerCase();
+    const kode = (mitra?.kodeToko || '').toLowerCase();
+    return nama.includes(normalizedKeyword) || kode.includes(normalizedKeyword);
+  });
+
+  const optionItems = filteredMitra.map((mitra) =>
+    `<option value="${mitra.id}" ${selectedId === mitra.id ? 'selected' : ''}>${mitra.namaToko} (${mitra.kodeToko})</option>`
+  );
+
+  if (selectedId && !filteredMitra.some((mitra) => mitra.id === selectedId)) {
+    const selectedMitra = mitraList.find((mitra) => mitra.id === selectedId);
+    if (selectedMitra) {
+      optionItems.unshift(`<option value="${selectedMitra.id}" selected>${selectedMitra.namaToko} (${selectedMitra.kodeToko})</option>`);
+    }
+  }
+
+  if (!optionItems.length) {
+    optionItems.push('<option value="">Tidak ada toko yang cocok</option>');
+  }
+
+  return `<option value="">-- Pilih Mitra --</option>${optionItems.join('')}`;
+}
+
+function getMitraLabelById(mitraId) {
+  if (!mitraId) return '-- Pilih Mitra --';
+  const mitra = mitraList.find((item) => item.id === mitraId);
+  return mitra ? `${mitra.namaToko} (${mitra.kodeToko})` : '-- Pilih Mitra --';
+}
+
+function buildMitraDropdownOptions(selectedId, keyword = '') {
+  const normalizedKeyword = (keyword || '').trim().toLowerCase();
+  const filteredMitra = mitraList.filter((mitra) => {
+    if (!normalizedKeyword) return true;
+    const nama = (mitra?.namaToko || '').toLowerCase();
+    const kode = (mitra?.kodeToko || '').toLowerCase();
+    return nama.includes(normalizedKeyword) || kode.includes(normalizedKeyword);
+  });
+
+  if (!filteredMitra.length) {
+    return `<div class="px-3 py-2 text-xs text-slate-400">Tidak ada toko yang cocok</div>`;
+  }
+
+  return filteredMitra.map((mitra) => `
+    <button type="button"
+            class="mitra-option w-full text-left px-3 py-2 text-xs hover:bg-slate-50 ${selectedId === mitra.id ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-700'}"
+            data-mitra-option-id="${mitra.id}"
+            data-mitra-option-label="${mitra.namaToko} (${mitra.kodeToko})">
+      ${mitra.namaToko} (${mitra.kodeToko})
+    </button>
+  `).join('');
+}
+
+function closeAllMitraDropdowns(exceptCard = null) {
+  document.querySelectorAll('.bon-card').forEach((card) => {
+    if (exceptCard && card === exceptCard) return;
+    card.querySelector('[data-mitra-dropdown]')?.classList.add('hidden');
+    card.querySelector('[data-mitra-trigger]')?.setAttribute('aria-expanded', 'false');
+  });
+}
+
+function bindMitraDropdown(bonCard, selectedId = '') {
+  const hiddenInput = bonCard.querySelector('[data-field="mitraId"][data-hidden-submit="true"]');
+  const triggerButton = bonCard.querySelector('[data-mitra-trigger]');
+  const triggerLabel = bonCard.querySelector('[data-mitra-trigger-label]');
+  const searchInput = bonCard.querySelector('[data-field-search="mitraSearch"]');
+  const dropdown = bonCard.querySelector('[data-mitra-dropdown]');
+  const optionList = bonCard.querySelector('[data-mitra-option-list]');
+  if (!hiddenInput || !triggerButton || !triggerLabel || !searchInput || !dropdown || !optionList) return;
+
+  const renderOptions = (keyword = '') => {
+    optionList.innerHTML = buildMitraDropdownOptions(hiddenInput.value || selectedId || '', keyword);
+    optionList.querySelectorAll('[data-mitra-option-id]').forEach((button) => {
+      button.addEventListener('click', () => {
+        hiddenInput.value = button.getAttribute('data-mitra-option-id') || '';
+        triggerLabel.textContent = button.getAttribute('data-mitra-option-label') || '-- Pilih Mitra --';
+        dropdown.classList.add('hidden');
+        triggerButton.setAttribute('aria-expanded', 'false');
+        searchInput.value = '';
+        renderOptions('');
+      });
+    });
+  };
+
+  triggerLabel.textContent = getMitraLabelById(hiddenInput.value || selectedId || '');
+  renderOptions('');
+
+  triggerButton.addEventListener('click', () => {
+    const willOpen = dropdown.classList.contains('hidden');
+    closeAllMitraDropdowns(willOpen ? bonCard : null);
+    dropdown.classList.toggle('hidden', !willOpen);
+    triggerButton.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    if (willOpen) {
+      searchInput.focus();
+      searchInput.select();
+    }
+  });
+
+  searchInput.addEventListener('input', () => renderOptions(searchInput.value));
+}
+
+function addBon(data) {
+  const index = bonIdx++;
+  const initMitra = data ? (data.mitraId || '') : '';
+  const initTanggalPemesanan = data ? (data.tanggalPemesanan || '') : getTodayIsoDate();
+  const initDiskon = data ? (data.diskon || 0) : 0;
+  const initKet = data ? (data.keterangan || '') : '';
+  const details = data ? (data.details || data.items || []) : [];
+
+  const wrapper = document.createElement('div');
+  wrapper.className = 'bon-card border border-slate-100 rounded-2xl p-4 bg-white';
+  wrapper.dataset.index = index;
+  wrapper.innerHTML = `
+    <div class="flex items-start justify-between gap-3 mb-4">
+      <div>
+        <h4 class="font-bold text-on-surface">Bon <span class="bon-number"></span></h4>
+        <p class="text-xs text-on-surface-variant mt-1">Satu bon untuk satu mitra atau toko.</p>
+      </div>
+      <button type="button" class="p-2 text-error hover:bg-red-50 rounded-lg" onclick="removeBon(this)">
+        <span class="material-symbols-outlined text-[18px]">delete</span>
+      </button>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+      <div>
+        <label class="block text-[10px] font-bold uppercase text-on-surface-variant mb-1">Mitra / Toko *</label>
+        <div class="relative">
+          <input type="hidden" data-field="mitraId" data-hidden-submit="true" value="${initMitra}" required/>
+          <button type="button" data-mitra-trigger aria-expanded="false"
+                  class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-primary bg-white text-left flex items-center justify-between gap-2">
+            <span data-mitra-trigger-label class="truncate">-- Pilih Mitra --</span>
+            <span class="material-symbols-outlined text-[16px] text-slate-400 flex-shrink-0">expand_more</span>
+          </button>
+          <div data-mitra-dropdown class="hidden absolute z-20 mt-2 w-full rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden">
+            <div class="p-2 border-b border-slate-100">
+              <input type="text" data-field-search="mitraSearch" placeholder="Cari toko / kode toko..."
+                     class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-primary bg-white"/>
+            </div>
+            <div data-mitra-option-list class="max-h-56 overflow-y-auto py-1"></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase text-on-surface-variant mb-1">Tanggal Pemesanan *</label>
+        <input type="date" data-field="tanggalPemesanan" value="${initTanggalPemesanan}" required
+               class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-primary bg-white"/>
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase text-on-surface-variant mb-1">Keterangan Bon</label>
+        <input type="text" data-field="keterangan" value="${initKet}"
+               class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-primary"
+               placeholder="Keterangan untuk mitra ini"/>
+      </div>
+    </div>
+    <div class="bg-slate-50 rounded-xl p-4">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <p class="text-xs font-bold text-on-surface">Rincian Barang</p>
+          <p class="text-[11px] text-on-surface-variant">Tambahkan satu atau lebih item untuk bon ini.</p>
+        </div>
+        <button type="button" class="flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-bold hover:border-primary hover:text-primary"
+                onclick="addDetail(this.closest('.bon-card'), null)">
+          <span class="material-symbols-outlined text-[16px]">add</span> Tambah Rincian
+        </button>
+      </div>
+      <div class="detail-list space-y-3"></div>
+      <div class="empty-detail py-6 text-center text-xs text-on-surface-variant">Belum ada rincian barang.</div>
+      <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-xl border border-slate-200 bg-white px-4 py-4">
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-on-surface-variant mb-1">Subtotal Bon</label>
+          <div class="text-sm font-semibold text-on-surface bon-subtotal">Rp 0</div>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-on-surface-variant mb-1">Diskon</label>
+          <input type="hidden" data-field="diskon" value="${initDiskon}" class="money-hidden bon-diskon-hidden"/>
+          <input type="text" value="${initDiskon ? Number(initDiskon).toLocaleString('en-US') : ''}" inputmode="numeric"
+                 oninput="onBonDiscountChange(this)"
+                 class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-primary money-display bon-diskon-display"/>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-on-surface-variant mb-1">Total Setelah Diskon</label>
+          <div class="text-sm font-bold text-primary bon-total-net">Rp 0</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('bonContainer').appendChild(wrapper);
+  bindMitraDropdown(wrapper, initMitra);
+  if (details.length > 0) {
+    details.forEach(detail => addDetail(wrapper, detail));
+  } else {
+    addDetail(wrapper, null);
+  }
+  refreshFormState();
+}
+
+function addDetail(bonCard, data) {
+  const detailList = bonCard.querySelector('.detail-list');
+  const detailRow = document.createElement('div');
+  const initJenis = data ? (data.jenisBarang || '') : '';
+  const initUkuran = data ? (data.ukuranBarang || '') : '';
+  const initHarga = data ? (data.jenisHargaId || '') : '';
+
+  detailRow.className = 'detail-row border border-slate-200 rounded-xl p-3 bg-white';
+  detailRow.innerHTML = `
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
+      <div>
+        <label class="block text-[10px] font-bold uppercase text-on-surface-variant mb-1">Jenis Barang *</label>
+        <select data-field="jenisBarang" onchange="onDetailFieldChange(this)" required
+                class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-primary bg-white">
+          <option value="">-- Jenis --</option>
+          ${jenisBarangList.map(j => `<option value="${j.id}" ${initJenis === j.id ? 'selected' : ''}>${j.nama}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase text-on-surface-variant mb-1">Ukuran *</label>
+        <select data-field="ukuranBarang" required onchange="onDetailFieldChange(this)"
+                class="detail-ukuran w-full px-3 py-2 text-xs border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-primary bg-white">
+          <option value="">-- Ukuran --</option>
+          ${buildUkuranOpts(initJenis, initUkuran)}
+        </select>
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase text-on-surface-variant mb-1">Jenis Harga *</label>
+        <select data-field="jenisHargaId" required onchange="updateSummary()"
+                class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-primary bg-white">
+          <option value="">-- Jenis Harga --</option>
+          ${jenisHargaList.map(h => `<option value="${h.id}" ${initHarga === h.id ? 'selected' : ''}>${h.namaJenisHarga}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase text-on-surface-variant mb-1">Jumlah Kirim (unit) *</label>
+        <input type="number" data-field="jumlahKirim" min="1" value="${data && data.jumlahKirim ? data.jumlahKirim : ''}" required oninput="onDetailFieldChange(this)"
+               class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-primary"/>
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase text-on-surface-variant mb-1">Harga/Unit *</label>
+        <div class="flex gap-2">
+          <input type="hidden" data-field="hargaSatuan" value="${data && data.hargaSatuan ? data.hargaSatuan : '0'}" class="money-hidden"/>
+          <input type="text" data-field-display="hargaSatuanDisplay" value="${data && data.hargaSatuan ? Number(data.hargaSatuan).toLocaleString('en-US') : ''}" required inputmode="numeric"
+                 oninput="onMoneyFieldChange(this)"
+                 class="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-primary money-display"/>
+          <button type="button" class="p-2 text-error hover:bg-red-50 rounded-lg flex-shrink-0" onclick="removeDetail(this)">
+            <span class="material-symbols-outlined text-[18px]">delete</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="mt-3 hidden rounded-lg border px-3 py-2 text-[11px] font-semibold detail-stock-status"></div>
+    <div class="mt-2 text-right text-xs font-bold text-primary detail-subtotal">Rp 0</div>
+  `;
+
+  detailList.appendChild(detailRow);
+  initializeMoneyInputs(detailRow);
+  refreshBonDetailsState(bonCard);
+  updateSummary();
+}
+
+function onJenisChange(select) {
+  const row = select.closest('.detail-row');
+  const ukuranSelect = row.querySelector('.detail-ukuran');
+  ukuranSelect.innerHTML = '<option value="">-- Ukuran --</option>' + buildUkuranOpts(select.value, '');
+}
+
+function onDetailFieldChange(element) {
+  if (element.getAttribute('data-field') === 'jenisBarang') {
+    onJenisChange(element);
+  }
+  updateSummary();
+  debounceStockCheck(element.closest('.detail-row'));
+}
+
+function removeBon(button) {
+  button.closest('.bon-card')?.remove();
+  refreshFormState();
+}
+
+function removeDetail(button) {
+  const bonCard = button.closest('.bon-card');
+  button.closest('.detail-row')?.remove();
+  refreshBonDetailsState(bonCard);
+  updateSummary();
+}
+
+function getTodayIsoDate() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function refreshBonDetailsState(bonCard) {
+  const count = bonCard.querySelectorAll('.detail-row').length;
+  bonCard.querySelector('.empty-detail').style.display = count ? 'none' : 'block';
+  if (!count) {
+    addDetail(bonCard, null);
+  }
+  reindexInputs();
+  refreshFormState();
+}
+
+function refreshFormState() {
+  const bonCards = document.querySelectorAll('.bon-card');
+  document.getElementById('bonCount').textContent = `${bonCards.length} Bon`;
+  document.getElementById('emptyState').classList.toggle('hidden', bonCards.length > 0);
+  document.getElementById('summaryRow').classList.toggle('hidden', bonCards.length === 0);
+  bonCards.forEach((card, idx) => {
+    const number = card.querySelector('.bon-number');
+    if (number) number.textContent = idx + 1;
+  });
+  reindexInputs();
+  updateSummary();
+  validateAllStock(false);
+}
+
+function reindexInputs() {
+  document.querySelectorAll('.bon-card').forEach((bonCard, bonIndex) => {
+    bonCard.dataset.index = bonIndex;
+    const mitraField = bonCard.querySelector('[data-field="mitraId"][data-hidden-submit="true"]');
+    const tanggalPemesananField = bonCard.querySelector('[data-field="tanggalPemesanan"]');
+    const ketField = bonCard.querySelector('[data-field="keterangan"]');
+    const diskonField = bonCard.querySelector('[data-field="diskon"]');
+    if (mitraField) mitraField.name = `items[${bonIndex}].mitraId`;
+    if (tanggalPemesananField) tanggalPemesananField.name = `items[${bonIndex}].tanggalPemesanan`;
+    if (diskonField) diskonField.name = `items[${bonIndex}].diskon`;
+    if (ketField) ketField.name = `items[${bonIndex}].keterangan`;
+
+    bonCard.querySelectorAll('.detail-row').forEach((detailRow, detailIndex) => {
+      detailRow.querySelectorAll('[data-field]').forEach(field => {
+        const fieldName = field.getAttribute('data-field');
+        field.name = `items[${bonIndex}].details[${detailIndex}].${fieldName}`;
+      });
+    });
+  });
+}
+
+function updateSummary() {
+  let unit = 0;
+  let nilai = 0;
+  document.querySelectorAll('.bon-card').forEach(card => {
+    let bonSubtotal = 0;
+    card.querySelectorAll('.detail-row').forEach(row => {
+      const qty = parseInt(row.querySelector('[data-field="jumlahKirim"]')?.value || 0, 10) || 0;
+      const harga = parseInt(row.querySelector('[data-field="hargaSatuan"]')?.value || 0, 10) || 0;
+      const subtotal = qty * harga;
+      unit += qty;
+      bonSubtotal += subtotal;
+      const subtotalEl = row.querySelector('.detail-subtotal');
+      if (subtotalEl) subtotalEl.textContent = 'Rp ' + subtotal.toLocaleString('id-ID');
+    });
+    const diskon = parseInt(card.querySelector('[data-field="diskon"]')?.value || '0', 10) || 0;
+    const netTotal = Math.max(0, bonSubtotal - diskon);
+    nilai += netTotal;
+    const bonSubtotalEl = card.querySelector('.bon-subtotal');
+    const bonTotalNetEl = card.querySelector('.bon-total-net');
+    if (bonSubtotalEl) bonSubtotalEl.textContent = 'Rp ' + bonSubtotal.toLocaleString('id-ID');
+    if (bonTotalNetEl) bonTotalNetEl.textContent = 'Rp ' + netTotal.toLocaleString('id-ID');
+  });
+  document.querySelectorAll('.locked-bon-card').forEach(card => {
+    unit += parseInt(card.dataset.totalUnit || '0', 10) || 0;
+    nilai += parseInt(card.dataset.totalNilai || '0', 10) || 0;
+  });
+  document.getElementById('sumUnit').textContent = unit.toLocaleString('id-ID');
+  document.getElementById('sumNilai').textContent = nilai.toLocaleString('id-ID');
+}
+
+function sanitizeMoneyValue(value) {
+  return (value || '').toString().replace(/[^\d]/g, '');
+}
+
+function formatMoneyValue(value) {
+  const digits = sanitizeMoneyValue(value);
+  if (!digits) return '';
+  return Number.parseInt(digits, 10).toLocaleString('en-US');
+}
+
+function syncMoneyInput(input) {
+  if (!input) return;
+  const wrapper = input.parentElement;
+  const hidden = wrapper ? wrapper.querySelector('.money-hidden') : null;
+  const digits = sanitizeMoneyValue(input.value);
+  input.value = formatMoneyValue(digits);
+  if (hidden) hidden.value = digits || '0';
+}
+
+function onMoneyFieldChange(input) {
+  syncMoneyInput(input);
+  updateSummary();
+}
+
+function onBonDiscountChange(input) {
+  syncMoneyInput(input);
+  updateSummary();
+}
+
+function initializeMoneyInputs(scope) {
+  (scope || document).querySelectorAll('.money-display').forEach(input => syncMoneyInput(input));
+}
+
+function debounceStockCheck(detailRow) {
+  if (!detailRow) return;
+  clearTimeout(detailRow._stockTimer);
+  detailRow._stockTimer = setTimeout(() => validateAllStock(false), 350);
+}
+
+async function validateStockForRow(detailRow, showAlert) {
+  if (!detailRow) return true;
+  const jenis = detailRow.querySelector('[data-field="jenisBarang"]')?.value || '';
+  const ukuran = detailRow.querySelector('[data-field="ukuranBarang"]')?.value || '';
+  const qty = parseInt(detailRow.querySelector('[data-field="jumlahKirim"]')?.value || '0', 10) || 0;
+  const statusEl = detailRow.querySelector('.detail-stock-status');
+
+  if (!jenis || !ukuran || qty <= 0) {
+    resetStockStatus(detailRow);
+    return true;
+  }
+
+  try {
+    const params = new URLSearchParams({ jenisBarang: jenis, ukuranBarang: ukuran });
+    if (currentPerjalananId) params.set('excludePerjalananId', currentPerjalananId);
+    const response = await fetch(`/perjalanan/cek-stok?${params.toString()}`, {
+      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    });
+    const result = await response.json();
+    const tersedia = parseInt(result.tersedia || 0, 10) || 0;
+    const totalForm = getFormRequestedQty(jenis, ukuran);
+    const isValid = totalForm <= tersedia;
+
+    statusEl.className = 'mt-3 rounded-lg border px-3 py-2 text-[11px] font-semibold detail-stock-status';
+    statusEl.classList.remove('hidden');
+
+    if (isValid) {
+      detailRow.dataset.stockValid = 'true';
+      detailRow.classList.remove('border-red-300');
+      statusEl.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-700');
+      statusEl.textContent = `Stok tersedia ${tersedia.toLocaleString('id-ID')} unit. Dipakai di form ini ${totalForm.toLocaleString('id-ID')} unit.`;
+      detailRow.dataset.stockAlertMsg = '';
+      return true;
+    }
+
+    const msg = `Stok tersedia untuk kategori ini hanya ${tersedia.toLocaleString('id-ID')} unit, sementara total permintaan di form ${totalForm.toLocaleString('id-ID')} unit.`;
+    detailRow.dataset.stockValid = 'false';
+    detailRow.classList.add('border-red-300');
+    statusEl.classList.add('bg-red-50', 'border-red-200', 'text-red-700');
+    statusEl.textContent = msg;
+    if (showAlert && detailRow.dataset.stockAlertMsg !== msg) {
+      alert(msg);
+      detailRow.dataset.stockAlertMsg = msg;
+    }
+    return false;
+  } catch (error) {
+    detailRow.dataset.stockValid = 'true';
+    return true;
+  }
+}
+
+function resetStockStatus(detailRow) {
+  const statusEl = detailRow.querySelector('.detail-stock-status');
+  if (statusEl) {
+    statusEl.className = 'mt-3 hidden rounded-lg border px-3 py-2 text-[11px] font-semibold detail-stock-status';
+    statusEl.textContent = '';
+  }
+  detailRow.dataset.stockValid = 'true';
+  detailRow.dataset.stockAlertMsg = '';
+  detailRow.classList.remove('border-red-300');
+}
+
+function getFormRequestedQty(jenis, ukuran) {
+  let total = 0;
+  document.querySelectorAll('.detail-row').forEach(row => {
+    const rowJenis = row.querySelector('[data-field="jenisBarang"]')?.value || '';
+    const rowUkuran = row.querySelector('[data-field="ukuranBarang"]')?.value || '';
+    if (rowJenis === jenis && rowUkuran === ukuran) {
+      total += parseInt(row.querySelector('[data-field="jumlahKirim"]')?.value || '0', 10) || 0;
+    }
+  });
+  return total;
+}
+
+async function validateAllStock(showAlert) {
+  const rows = Array.from(document.querySelectorAll('.detail-row'));
+  const results = await Promise.all(rows.map(row => validateStockForRow(row, showAlert)));
+  const isValid = results.every(Boolean);
+  document.getElementById('stockErrMsg').classList.toggle('hidden', isValid);
+  return isValid;
+}
+
+function showFormValidationError(message, focusEl = null) {
+  const wrapper = document.getElementById('formValidationError');
+  const textEl = document.getElementById('formValidationErrorText');
+  if (textEl) {
+    textEl.textContent = message || 'Lengkapi field yang wajib terlebih dahulu.';
+  }
+  wrapper?.classList.remove('hidden');
+  wrapper?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (focusEl && typeof focusEl.focus === 'function') {
+    focusEl.focus();
+  }
+}
+
+function hideFormValidationError() {
+  document.getElementById('formValidationError')?.classList.add('hidden');
+}
+
+function validateRequiredFields() {
+  const tanggalHidden = document.getElementById('tanggalBerangkatValue');
+  const tanggalDisplay = document.getElementById('tanggalBerangkatDisplay');
+  if (!tanggalHidden?.value?.trim()) {
+    return { valid: false, message: 'Tanggal berangkat wajib diisi.', element: tanggalDisplay || tanggalHidden };
+  }
+
+  const modaField = document.querySelector('select[name="modaTransportasi"]');
+  if (!modaField?.value?.trim()) {
+    return { valid: false, message: 'Pengantaran via wajib dipilih.', element: modaField };
+  }
+
+  const bonCards = Array.from(document.querySelectorAll('.bon-card'));
+  for (let bonIndex = 0; bonIndex < bonCards.length; bonIndex += 1) {
+    const card = bonCards[bonIndex];
+    const mitraField = card.querySelector('[data-field="mitraId"][data-hidden-submit="true"]');
+    const mitraTrigger = card.querySelector('[data-mitra-trigger]');
+    if (!mitraField?.value?.trim()) {
+      return { valid: false, message: `Mitra / toko pada Bon ${bonIndex + 1} wajib dipilih.`, element: mitraTrigger || mitraField };
+    }
+
+    const tanggalPemesanan = card.querySelector('[data-field="tanggalPemesanan"]');
+    if (!tanggalPemesanan?.value?.trim()) {
+      return { valid: false, message: `Tanggal pemesanan pada Bon ${bonIndex + 1} wajib diisi.`, element: tanggalPemesanan };
+    }
+
+    const detailRows = Array.from(card.querySelectorAll('.detail-row'));
+    for (let detailIndex = 0; detailIndex < detailRows.length; detailIndex += 1) {
+      const row = detailRows[detailIndex];
+      const checks = [
+        { selector: '[data-field="jenisBarang"]', label: 'Jenis barang' },
+        { selector: '[data-field="ukuranBarang"]', label: 'Ukuran barang' },
+        { selector: '[data-field="jenisHargaId"]', label: 'Jenis harga' },
+        { selector: '[data-field="jumlahKirim"]', label: 'Jumlah kirim' },
+        { selector: '[data-field-display="hargaSatuanDisplay"]', label: 'Harga per unit' }
+      ];
+
+      for (const check of checks) {
+        const field = row.querySelector(check.selector);
+        const rawValue = field?.value ?? '';
+        if (!String(rawValue).trim()) {
+          return {
+            valid: false,
+            message: `${check.label} pada Bon ${bonIndex + 1}, Rincian ${detailIndex + 1} wajib diisi.`,
+            element: field
+          };
+        }
+      }
+    }
+  }
+
+  return { valid: true };
+}
+
+async function submitForm() {
+  hideFormValidationError();
+  const errEl = document.getElementById('itemErrMsg');
+  const errTextEl = errEl?.querySelector('span:last-child');
+  const bonCards = document.querySelectorAll('.bon-card');
+  const selectedExistingBons = Array.from(document.querySelectorAll('.existing-bon-checkbox')).filter(item => item.checked).length;
+  const retainedLockedBons = document.querySelectorAll('.locked-bon-hidden-id').length;
+  const uploadInput = document.getElementById('dokumentasi');
+  if (!bonCards.length && selectedExistingBons === 0 && retainedLockedBons === 0) {
+    if (errTextEl) errTextEl.textContent = 'Minimal 1 bon dengan rincian barang harus ditambahkan.';
+    errEl.classList.remove('hidden');
+    errEl.scrollIntoView({behavior: 'smooth', block: 'center'});
+    return;
+  }
+  const hasDetail = Array.from(bonCards).every(card => card.querySelectorAll('.detail-row').length > 0);
+  if (bonCards.length > 0 && !hasDetail) {
+    if (errTextEl) errTextEl.textContent = 'Minimal 1 bon dengan rincian barang harus ditambahkan.';
+    errEl.classList.remove('hidden');
+    errEl.scrollIntoView({behavior: 'smooth', block: 'center'});
+    return;
+  }
+  const invalidMitraCard = Array.from(bonCards).find((card) => {
+    const mitraField = card.querySelector('[data-field="mitraId"][data-hidden-submit="true"]');
+    return !mitraField || !mitraField.value;
+  });
+  if (invalidMitraCard) {
+    if (errTextEl) errTextEl.textContent = 'Pilih mitra / toko untuk setiap bon terlebih dahulu.';
+    errEl.classList.remove('hidden');
+    invalidMitraCard.scrollIntoView({behavior: 'smooth', block: 'center'});
+    return;
+  }
+
+  const requiredValidation = validateRequiredFields();
+  if (!requiredValidation.valid) {
+    errEl.classList.add('hidden');
+    showFormValidationError(requiredValidation.message, requiredValidation.element);
+    return;
+  }
+
+  if (errTextEl) errTextEl.textContent = 'Minimal 1 bon dengan rincian barang harus ditambahkan.';
+  errEl.classList.add('hidden');
+  reindexInputs();
+  const stockValid = await validateAllStock(true);
+  if (!stockValid) {
+    document.getElementById('stockErrMsg').scrollIntoView({behavior: 'smooth', block: 'center'});
+    return;
+  }
+  if (!validateUploadSize(uploadInput)) {
+    return;
+  }
+  document.getElementById('perjalananForm').submit();
+}
+
+function updateDokumentasi(input) {
+  if (!validateUploadSize(input)) {
+    return;
+  }
+  if (input.files && input.files.length > 0) {
+    document.getElementById('uploadLabel').textContent = input.files[0].name;
+    document.getElementById('uploadIcon').textContent = 'check_circle';
+    document.getElementById('uploadIcon').style.color = '#0d9488';
+  }
+}
+
+function validateUploadSize(input) {
+  const file = input?.files?.[0];
+  const errorEl = document.getElementById('uploadSizeError');
+  const limitBytes = 3 * 1024 * 1024;
+  if (file && file.size > limitBytes) {
+    errorEl?.classList.remove('hidden');
+    errorEl?.scrollIntoView({behavior:'smooth', block:'center'});
+    input.value = '';
+    return false;
+  }
+  errorEl?.classList.add('hidden');
+  return true;
+}
+
+function formatRupiah(value) {
+  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
+}
+
+function setupLogistikRute() {
+  const bbm = document.getElementById('bbmLiter');
+  const harga = document.getElementById('bbmHargaPerLiter');
+  const odoAwal = document.getElementById('odometerAwal');
+  const odoAkhir = document.getElementById('odometerAkhir');
+  const jarak = document.getElementById('jarakAktualKm');
+  const biaya = document.getElementById('bbmBiayaPreview');
+  const konsumsi = document.getElementById('konsumsiPreview');
+  if (!bbm || !harga) return;
+
+  const hitung = () => {
+    const liter = parseFloat(bbm.value);
+    const hargaPerLiter = parseFloat(harga.value);
+    if (biaya) {
+      biaya.value = (!isNaN(liter) && !isNaN(hargaPerLiter) && liter > 0 && hargaPerLiter > 0)
+        ? formatRupiah(liter * hargaPerLiter) : '';
+    }
+    const awal = parseFloat(odoAwal?.value);
+    const akhir = parseFloat(odoAkhir?.value);
+    if (jarak && !jarak.value && !isNaN(awal) && !isNaN(akhir) && akhir >= awal) {
+      jarak.placeholder = 'otomatis: ' + (akhir - awal) + ' km';
+    }
+    const jarakVal = parseFloat(jarak?.value);
+    if (konsumsi) {
+      konsumsi.value = (!isNaN(jarakVal) && !isNaN(liter) && liter > 0)
+        ? (Math.round((jarakVal / liter) * 100) / 100) + ' km/liter' : '';
+    }
+  };
+
+  [bbm, harga, odoAwal, odoAkhir, jarak].forEach(el => el && el.addEventListener('input', hitung));
+  hitung();
+}
+
+function setupTanggalBerangkatPicker() {
+  const hiddenInput = document.getElementById('tanggalBerangkatValue');
+  const displayInput = document.getElementById('tanggalBerangkatDisplay');
+  if (!hiddenInput || !displayInput) return;
+
+  const cssId = 'flatpickr-css-perjalanan';
+  if (!document.getElementById(cssId)) {
+    const css = document.createElement('link');
+    css.id = cssId;
+    css.rel = 'stylesheet';
+    css.href = 'https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css';
+    document.head.appendChild(css);
+  }
+
+  const ensureScript = () => new Promise((resolve, reject) => {
+    if (window.flatpickr) {
+      resolve();
+      return;
+    }
+    const existing = document.getElementById('flatpickr-js-perjalanan');
+    if (existing) {
+      existing.addEventListener('load', resolve, { once: true });
+      existing.addEventListener('error', reject, { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.id = 'flatpickr-js-perjalanan';
+    script.src = 'https://cdn.jsdelivr.net/npm/flatpickr';
+    script.onload = resolve;
+    script.onerror = reject;
+    document.body.appendChild(script);
+  });
+
+  ensureScript().then(() => {
+    flatpickr(displayInput, {
+      dateFormat: 'd/m/Y',
+      defaultDate: hiddenInput.value || null,
+      allowInput: true,
+      onChange: (selectedDates) => {
+        hiddenInput.value = selectedDates.length ? flatpickr.formatDate(selectedDates[0], 'Y-m-d') : '';
+      }
+    });
+  });
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  if (Array.isArray(existingBons) && existingBons.length > 0) {
+    existingBons.forEach(item => addBon(item));
+  }
+  if (Array.isArray(lockedExistingBons) && lockedExistingBons.length > 0) {
+    lockedExistingBons.forEach(item => renderLockedExistingBon(item));
+  }
+  if (existingDokumentasi) {
+    document.getElementById('uploadLabel').textContent = existingDokumentasi;
+    document.getElementById('uploadIcon').textContent = 'attach_file';
+    document.getElementById('uploadIcon').style.color = '#0d9488';
+  }
+  refreshFormState();
+  initializeMoneyInputs(document);
+  validateAllStock(false);
+  setupTanggalBerangkatPicker();
+  setupExistingBonSelection();
+  setupLogistikRute();
+  document.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (!target.closest('.bon-card')) {
+      closeAllMitraDropdowns();
+      return;
+    }
+    if (!target.closest('[data-mitra-dropdown]') && !target.closest('[data-mitra-trigger]')) {
+      closeAllMitraDropdowns();
+    }
+  });
+});
+
+function renderLockedExistingBon(data) {
+  const container = document.getElementById('lockedBonContainer');
+  const emptyState = document.getElementById('lockedBonEmptyState');
+  const countEl = document.getElementById('lockedBonCount');
+  if (!container) return;
+
+  const details = data && Array.isArray(data.items) ? data.items : [];
+  const wrapper = document.createElement('div');
+  wrapper.className = 'locked-bon-card border border-amber-200 rounded-2xl p-4 bg-amber-50/50';
+  wrapper.dataset.totalUnit = data && data.totalUnit ? data.totalUnit : 0;
+  wrapper.dataset.totalNilai = data && data.totalHarga ? data.totalHarga : 0;
+  wrapper.dataset.bonId = data && data.id ? data.id : '';
+  wrapper.innerHTML = `
+    <div class="flex items-start justify-between gap-3 mb-4">
+      <div>
+        <h4 class="font-bold text-on-surface">${data && data.noBon ? data.noBon : 'Bon Existing'}</h4>
+        <p class="text-xs text-amber-700 mt-1">Bon existing read only. Edit item harus dilakukan dari menu bon terkait.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white text-amber-700 text-[11px] font-bold border border-amber-200">
+          <span class="material-symbols-outlined text-[14px]">lock</span> Read Only
+        </span>
+        <button type="button" class="p-2 text-error hover:bg-red-50 rounded-lg" onclick="removeLockedBon(this)">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+    </div>
+    <input type="hidden" name="selectedBonIds" value="${data && data.id ? data.id : ''}" class="locked-bon-hidden-id"/>
+    <div class="grid grid-cols-1 sm:grid-cols-5 gap-3 text-xs mb-4">
+      <div><p class="uppercase tracking-wider font-bold text-slate-400 mb-1">Mitra</p><p class="font-semibold text-on-surface">${data && data.mitraNama ? data.mitraNama : '-'}</p></div>
+      <div><p class="uppercase tracking-wider font-bold text-slate-400 mb-1">Tanggal Pemesanan</p><p class="font-semibold text-on-surface">${data && data.tanggalPemesanan ? formatIsoDateToDisplay(data.tanggalPemesanan) : '-'}</p></div>
+      <div><p class="uppercase tracking-wider font-bold text-slate-400 mb-1">Total Unit</p><p class="font-semibold text-on-surface">${Number(data && data.totalUnit ? data.totalUnit : 0).toLocaleString('id-ID')} unit</p></div>
+      <div><p class="uppercase tracking-wider font-bold text-slate-400 mb-1">Diskon</p><p class="font-semibold text-on-surface">Rp ${Number(data && data.diskon ? data.diskon : 0).toLocaleString('id-ID')}</p></div>
+      <div><p class="uppercase tracking-wider font-bold text-slate-400 mb-1">Total Nilai</p><p class="font-semibold text-primary">Rp ${Number(data && data.totalHarga ? data.totalHarga : 0).toLocaleString('id-ID')}</p></div>
+    </div>
+    <div class="bg-white rounded-xl border border-amber-100 p-4">
+      <p class="text-xs font-bold text-on-surface mb-3">Rincian Bon Existing</p>
+      <div class="space-y-2">
+        ${details.length ? details.map(detail => `
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 rounded-xl border border-slate-100 px-3 py-2 text-xs bg-slate-50/70">
+            <div><span class="font-semibold text-on-surface">${detail.jenisBarangNama || '-'} / ${detail.ukuranBarangNama || '-'}</span></div>
+            <div><span class="text-on-surface-variant">${detail.jenisHargaNama || '-'}</span></div>
+            <div><span class="text-on-surface">${Number(detail.jumlahKirim || 0).toLocaleString('id-ID')} unit</span></div>
+            <div class="sm:text-right font-semibold text-primary">Rp ${Number(detail.totalHarga || 0).toLocaleString('id-ID')}</div>
+          </div>
+        `).join('') : '<div class="text-xs text-on-surface-variant">Tidak ada rincian bon.</div>'}
+      </div>
+    </div>
+  `;
+  container.appendChild(wrapper);
+
+  if (emptyState) emptyState.classList.add('hidden');
+  if (countEl) countEl.textContent = `${container.querySelectorAll('.locked-bon-card').length} Bon`;
+  refreshFormState();
+}
+
+function removeLockedBon(button) {
+  const card = button.closest('.locked-bon-card');
+  const container = document.getElementById('lockedBonContainer');
+  const emptyState = document.getElementById('lockedBonEmptyState');
+  const countEl = document.getElementById('lockedBonCount');
+  if (card) {
+    card.remove();
+  }
+  if (countEl && container) {
+    countEl.textContent = `${container.querySelectorAll('.locked-bon-card').length} Bon`;
+  }
+  if (emptyState && container && !container.querySelector('.locked-bon-card')) {
+    emptyState.classList.remove('hidden');
+  }
+  refreshFormState();
+}
+
+function formatIsoDateToDisplay(value) {
+  if (!value) return '-';
+  if (Array.isArray(value) && value.length >= 3) {
+    const [year, month, day] = value;
+    return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
+  }
+  if (typeof value !== 'string') return '-';
+  const parts = value.split('-');
+  if (parts.length !== 3) return value;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+function setupExistingBonSelection() {
+  const searchInput = document.getElementById('existingBonSearch');
+  const checkboxes = document.querySelectorAll('.existing-bon-checkbox');
+  const countEl = document.getElementById('selectedExistingBonCount');
+  const options = document.querySelectorAll('.existing-bon-option');
+
+  const refreshCount = () => {
+    if (!countEl) return;
+    const count = Array.from(checkboxes).filter(item => item.checked).length;
+    countEl.textContent = `${count} Bon`;
+  };
+
+  checkboxes.forEach(item => item.addEventListener('change', refreshCount));
+  refreshCount();
+
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      const keyword = (searchInput.value || '').trim().toLowerCase();
+      options.forEach(option => {
+        const haystack = option.dataset.search || '';
+        option.classList.toggle('hidden', keyword && !haystack.includes(keyword));
+      });
+    });
+  }
+}
+
+document.addEventListener('input', (event) => {
+  if (event.target.closest('#perjalananForm')) {
+    hideFormValidationError();
+  }
+});
+
+document.addEventListener('change', (event) => {
+  if (event.target.closest('#perjalananForm')) {
+    hideFormValidationError();
+  }
+});
+</script>
+</th:block>
+</body>
+</html>

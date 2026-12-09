@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(breadcrumb=~{::breadcrumb}, content=~{::content}, extraScript=~{::extraScript})}">
+<head><title>Rute</title></head>
+<body>
+
+<th:block th:fragment="breadcrumb">
+  <span class="text-slate-400">Rute</span>
+  <span class="text-slate-400 mx-1">›</span>
+  <span class="text-on-surface font-medium">Buat Rute</span>
+</th:block>
+
+<th:block th:fragment="content">
+<div class="p-4 lg:p-8 max-w-[1600px] mx-auto">
+  <div class="flex gap-2 mb-5">
+    <a th:href="@{/rute}" th:classappend="${tab == 'laporan'} ? 'bg-primary text-white' : 'bg-white text-on-surface-variant border border-slate-200 hover:bg-slate-50'"
+       class="px-4 py-2 rounded-xl text-sm font-bold transition-all">Laporan Rute</a>
+    <a th:href="@{/rute/rencana}" th:classappend="${tab == 'rencana'} ? 'bg-primary text-white' : 'bg-white text-on-surface-variant border border-slate-200 hover:bg-slate-50'"
+       class="px-4 py-2 rounded-xl text-sm font-bold transition-all">Buat Rute</a>
+  </div>
+
+  <div class="mb-6">
+    <h2 class="text-2xl lg:text-[2.25rem] font-extrabold text-on-surface leading-tight">Buat Rute dari Banyak Mitra</h2>
+    <p class="text-on-surface-variant mt-1 text-sm">Pilih toko tujuan, sistem menyusun urutan kunjungan terdekat dari titik awal agar tidak mutar-mutar.</p>
+  </div>
+
+  <div th:if="${errorMessage}" class="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+    <span class="material-symbols-outlined text-[20px] leading-none">error</span>
+    <span th:text="${errorMessage}"></span>
+  </div>
+
+  <form th:action="@{/rute/rencana/hitung}" method="post" class="grid grid-cols-1 xl:grid-cols-[360px_minmax(0,1fr)] gap-5">
+    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-5">
+      <h3 class="font-bold text-on-surface mb-4 flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary text-[20px]">trip_origin</span> Titik Awal
+      </h3>
+      <label class="block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">Alamat gudang / titik awal</label>
+      <input type="text" name="origin" th:value="${origin}" placeholder="contoh: Jl. ... Medan"
+             class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-primary bg-slate-50"/>
+      <p class="text-[11px] text-slate-400 mt-1.5">Kosongkan untuk memakai alamat gudang dari konfigurasi sistem (<span th:text="${originDefault != null and !#strings.isEmpty(originDefault) ? originDefault : 'belum diatur'}"></span>).</p>
+
+      <h3 class="font-bold text-on-surface mt-6 mb-3 flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary text-[20px]">storefront</span> Mitra Tujuan
+        <span class="text-xs font-normal text-slate-400" th:text="'(' + ${#lists.size(mitraList)} + ' toko)'"></span>
+      </h3>
+      <input type="text" id="cariMitra" placeholder="Cari nama toko / alamat..."
+             class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-primary mb-3"/>
+      <div class="max-h-[420px] overflow-y-auto border border-slate-100 rounded-lg divide-y divide-slate-50">
+        <label th:each="mitra : ${mitraList}"
+               class="mitra-item flex items-start gap-3 px-3 py-2.5 hover:bg-surface-container-low cursor-pointer"
+               th:attr="data-cari=${(mitra.nama != null ? mitra.nama : '') + ' ' + (mitra.alamat != null ? mitra.alamat : '')}">
+          <input type="checkbox" name="mitraIds" th:value="${mitra.id}"
+                 th:checked="${#lists.contains(mitraIdsTerpilih, mitra.id)}"
+                 class="mt-0.5 w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary"/>
+          <span class="min-w-0">
+            <span class="block text-sm font-semibold text-on-surface truncate" th:text="${mitra.nama}"></span>
+            <span class="block text-[11px] text-slate-400 truncate" th:text="${mitra.alamat}"></span>
+            <span th:unless="${mitra.punyaKoordinat}" class="inline-block mt-0.5 text-[10px] font-bold text-amber-600">belum ada titik peta (dicari otomatis)</span>
+          </span>
+        </label>
+      </div>
+      <div class="flex gap-2 mt-4">
+        <button type="submit" class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-bold hover:bg-primary-dim">
+          <span class="material-symbols-outlined text-[18px]">route</span> Hitung Rute Optimal
+        </button>
+        <button type="button" onclick="bersihkanPilihan()" class="px-4 py-2.5 border border-slate-200 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-50">Reset</button>
+      </div>
+    </div>
+
+    <div class="space-y-5">
+      <div th:if="${hasil == null}" class="bg-white rounded-xl border border-dashed border-slate-200 p-10 text-center text-on-surface-variant">
+        <span class="material-symbols-outlined text-5xl opacity-30">alt_route</span>
+        <p class="mt-3 text-sm">Pilih minimal 2 mitra, lalu klik <span class="font-semibold">Hitung Rute Optimal</span>.</p>
+        <p class="text-xs text-slate-400 mt-1">Alamat toko yang belum punya titik peta akan dicari otomatis (butuh internet).</p>
+      </div>
+
+      <div th:if="${hasil != null}">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+          <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Toko Dikunjungi</p>
+            <p class="text-2xl font-extrabold text-primary mt-1" th:text="${#lists.size(hasil['steps'])}"></p>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Total Jarak</p>
+            <p class="text-2xl font-extrabold text-on-surface mt-1"><span th:text="${hasil['totalKm']}"></span><span class="text-sm font-semibold text-slate-400"> km</span></p>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Estimasi Waktu</p>
+            <p class="text-2xl font-extrabold text-on-surface mt-1"><span th:text="${hasil['totalMenit']}"></span><span class="text-sm font-semibold text-slate-400"> menit</span></p>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Kembali ke Gudang</p>
+            <p class="text-2xl font-extrabold text-on-surface mt-1"><span th:text="${hasil['jarakKembaliKm']}"></span><span class="text-sm font-semibold text-slate-400"> km</span></p>
+          </div>
+        </div>
+
+        <div th:if="${hasil['gagal'] != null and !#lists.isEmpty(hasil['gagal'])}"
+             class="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+          Toko tanpa titik peta (dilewati): <span class="font-semibold" th:text="${#strings.listJoin(hasil['gagal'], ', ')}"></span>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-5 mb-5">
+          <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-4">Urutan Kunjungan (tercepat)</h3>
+          <ol class="space-y-2">
+            <li class="flex items-center gap-3">
+              <span class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center justify-center flex-shrink-0">
+                <span class="material-symbols-outlined text-[15px]">warehouse</span>
+              </span>
+              <span class="text-sm font-bold text-on-surface">Mulai — titik awal</span>
+            </li>
+            <li th:each="step : ${hasil['steps']}" class="flex items-center gap-3">
+              <span class="w-7 h-7 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center flex-shrink-0"
+                    th:text="${step.nomor}"></span>
+              <div class="min-w-0 flex-1">
+                <span class="text-sm font-semibold text-on-surface" th:text="${step.nama}"></span>
+                <span class="text-[11px] text-slate-400 block" th:text="${step.alamat != null ? step.alamat : ''}"></span>
+              </div>
+              <span class="text-xs font-semibold text-slate-500 whitespace-nowrap" th:text="'+' + ${step.jarakKm} + ' km'"></span>
+              <a th:if="${step.linkMaps != null and !#strings.isEmpty(step.linkMaps)}" th:href="${step.linkMaps}" target="_blank" rel="noopener"
+                 class="text-[11px] font-semibold text-primary hover:underline whitespace-nowrap">Maps →</a>
+            </li>
+            <li class="flex items-center gap-3">
+              <span class="w-7 h-7 rounded-full bg-rose-100 text-rose-700 text-xs font-bold flex items-center justify-center flex-shrink-0">
+                <span class="material-symbols-outlined text-[15px]">warehouse</span>
+              </span>
+              <span class="text-sm font-bold text-on-surface">Kembali ke titik awal</span>
+              <span class="text-xs font-semibold text-slate-500" th:text="'+' + ${hasil['jarakKembaliKm']} + ' km'"></span>
+            </li>
+          </ol>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
+          <div id="petaRencana" class="h-[420px] w-full"></div>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+</th:block>
+
+<th:block th:fragment="extraScript">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script th:inline="javascript">
+  /*<![CDATA[*/
+  const rencana = /*[[${hasil}]]*/ null;
+  /*]]>*/
+
+  const cariMitra = document.getElementById('cariMitra');
+  if (cariMitra) {
+    cariMitra.addEventListener('input', function () {
+      const kata = this.value.toLowerCase().trim();
+      document.querySelectorAll('.mitra-item').forEach(function (item) {
+        const isi = (item.getAttribute('data-cari') || '').toLowerCase();
+        item.style.display = isi.includes(kata) ? '' : 'none';
+      });
+    });
+  }
+
+  function bersihkanPilihan() {
+    document.querySelectorAll('input[name="mitraIds"]').forEach(function (cb) { cb.checked = false; });
+    if (cariMitra) cariMitra.value = '';
+  }
+
+  if (rencana && rencana.steps && rencana.steps.length && document.getElementById('petaRencana')) {
+    const peta = L.map('petaRencana');
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(peta);
+
+    const titikGudang = [Number(rencana.asalLat), Number(rencana.asalLng)];
+    L.marker(titikGudang, {
+      icon: L.divIcon({ className: '', html: '<div style="background:#059669;color:#fff;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)">A</div>', iconSize: [30, 30], iconAnchor: [15, 15] })
+    }).addTo(peta).bindPopup('Titik awal');
+
+    const batas = [titikGudang];
+    rencana.steps.forEach(function (step, index) {
+      if (typeof step.lat === 'number' && typeof step.lng === 'number') {
+        const titik = [step.lat, step.lng];
+        batas.push(titik);
+        L.marker(titik, {
+          icon: L.divIcon({ className: '', html: '<div style="background:#B45309;color:#fff;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)">' + (index + 1) + '</div>', iconSize: [30, 30], iconAnchor: [15, 15] })
+        }).addTo(peta).bindPopup('<b>' + (index + 1) + '. ' + (step.nama || '') + '</b><br>' + (step.alamat || ''));
+      }
+    });
+    // Titik toko + geometri rute untuk peta
+    if (rencana.geometry && rencana.geometry.length) {
+      const garis = rencana.geometry.map(function (titik) { return [Number(titik[0]), Number(titik[1])]; });
+      L.polyline(garis, { color: '#B45309', weight: 5, opacity: 0.8 }).addTo(peta);
+      garis.forEach(function (titik) { batas.push(titik); });
+    }
+    peta.fitBounds(batas, { padding: [30, 30] });
+  }
+</script>
+</th:block>
+</body>
+</html>

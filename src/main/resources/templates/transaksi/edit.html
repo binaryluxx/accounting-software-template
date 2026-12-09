@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(breadcrumb=~{::breadcrumb}, content=~{::content}, extraScript=~{::extraScript})}">
+<head><title>Edit Bon</title></head>
+<body>
+<th:block th:fragment="breadcrumb">
+  <a th:href="@{/tagihan-bon}" class="text-primary hover:underline">Tagihan Bon</a>
+  <span class="text-slate-400 mx-1">›</span>
+  <span class="text-on-surface font-medium">Edit Bon</span>
+</th:block>
+<th:block th:fragment="content">
+<div class="p-4 lg:p-8 max-w-3xl mx-auto">
+  <div class="mb-8">
+    <h2 class="text-2xl lg:text-3xl font-extrabold text-on-surface">Edit Bon</h2>
+    <p class="text-on-surface-variant mt-1 text-sm">Perbarui jumlah kirim, harga, dan diskon pada bon ini.</p>
+  </div>
+
+  <form th:action="@{/tagihan-bon/edit/{id}(id=${bon.id})}" method="post">
+    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-6 space-y-5">
+      <div>
+        <p class="text-xs text-on-surface-variant">No Bon</p>
+        <p class="font-mono font-bold text-primary mt-1" th:text="${bon.noBon}"></p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-2">Jumlah Kirim</label>
+          <input type="number" name="jumlahKirim" min="1" th:value="${bon.jumlahKirim}" required class="w-full px-4 py-2.5 bg-white border border-outline-variant rounded-lg outline-none text-sm focus:ring-1 focus:ring-primary focus:border-primary"/>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-2">Harga/Unit</label>
+          <input type="hidden" name="hargaSatuan" th:value="${bon.hargaSatuan}" class="money-hidden"/>
+          <input type="text" min="0" th:value="${bon.hargaSatuan != null ? #numbers.formatInteger(bon.hargaSatuan,0,'COMMA') : ''}" required inputmode="numeric"
+                 class="w-full px-4 py-2.5 bg-white border border-outline-variant rounded-lg outline-none text-sm focus:ring-1 focus:ring-primary focus:border-primary money-display"
+                 oninput="syncMoneyInput(this)"/>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-2">Diskon</label>
+          <input type="hidden" name="diskon" th:value="${bon.diskon != null ? bon.diskon : 0}" class="money-hidden"/>
+          <input type="text" th:value="${bon.diskon != null ? #numbers.formatInteger(bon.diskon,0,'COMMA') : ''}" inputmode="numeric"
+                 class="w-full px-4 py-2.5 bg-white border border-outline-variant rounded-lg outline-none text-sm focus:ring-1 focus:ring-primary focus:border-primary money-display"
+                 oninput="syncMoneyInput(this);updateEditBonSummary();"/>
+        </div>
+        <div>
+          <p class="text-xs text-on-surface-variant">Subtotal</p>
+          <p class="font-semibold mt-1" id="editBonSubtotal">Rp 0</p>
+        </div>
+        <div>
+          <p class="text-xs text-on-surface-variant">Total Setelah Diskon</p>
+          <p class="font-bold text-primary mt-1" id="editBonNetTotal">Rp 0</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+        <div><p class="text-xs text-on-surface-variant">Mitra</p><p class="font-semibold mt-1" th:text="${bon.mitraNama}"></p></div>
+        <div><p class="text-xs text-on-surface-variant">Jenis / Ukuran</p><p class="font-semibold mt-1"><span th:text="${bon.jenisBarangNama}"></span> / <span th:text="${bon.ukuranBarangNama}"></span></p></div>
+      </div>
+    </div>
+
+    <div class="flex gap-3 mt-5">
+      <a th:href="@{/tagihan-bon/detail/{id}(id=${bon.id})}" class="flex items-center justify-center px-5 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-slate-50">Batal</a>
+      <button type="submit" class="flex items-center justify-center gap-2 px-6 py-2.5 bg-primary text-white rounded-xl text-sm font-bold hover:bg-primary-dim transition-all shadow-lg shadow-primary/10 active:scale-95"><span class="material-symbols-outlined text-[16px]">save</span>Simpan Perubahan</button>
+    </div>
+  </form>
+</div>
+</th:block>
+<th:block th:fragment="extraScript">
+<script>
+function sanitizeMoneyValue(value) {
+  return (value || '').toString().replace(/[^\d]/g, '');
+}
+
+function formatMoneyValue(value) {
+  const digits = sanitizeMoneyValue(value);
+  if (!digits) return '';
+  return Number.parseInt(digits, 10).toLocaleString('en-US');
+}
+
+function syncMoneyInput(input) {
+  if (!input) return;
+  const wrapper = input.parentElement;
+  const hidden = wrapper ? wrapper.querySelector('.money-hidden') : null;
+  const digits = sanitizeMoneyValue(input.value);
+  input.value = formatMoneyValue(digits);
+  if (hidden) hidden.value = digits || '0';
+}
+
+function updateEditBonSummary() {
+  const qty = parseInt(document.querySelector('input[name="jumlahKirim"]')?.value || '0', 10) || 0;
+  const harga = parseInt(document.querySelector('input[name="hargaSatuan"]')?.value || '0', 10) || 0;
+  const diskon = parseInt(document.querySelector('input[name="diskon"]')?.value || '0', 10) || 0;
+  const subtotal = qty * harga;
+  const total = Math.max(0, subtotal - diskon);
+  document.getElementById('editBonSubtotal').textContent = `Rp ${subtotal.toLocaleString('id-ID')}`;
+  document.getElementById('editBonNetTotal').textContent = `Rp ${total.toLocaleString('id-ID')}`;
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.money-display').forEach(input => syncMoneyInput(input));
+  updateEditBonSummary();
+  document.querySelector('input[name="jumlahKirim"]')?.addEventListener('input', updateEditBonSummary);
+  document.querySelector('input[name="hargaSatuan"]')?.addEventListener('input', updateEditBonSummary);
+});
+</script>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(breadcrumb=~{::breadcrumb}, content=~{::content}, extraScript=~{::extraScript})}">
+<head><title>Form Mitra</title></head>
+<body>
+<th:block th:fragment="breadcrumb">
+  <a th:href="@{/mitra}" class="text-primary hover:underline">Mitra</a>
+  <span class="text-slate-400 mx-1">›</span>
+  <span class="text-on-surface font-medium" th:text="${isEdit} ? 'Edit Toko' : 'Tambah Toko'"></span>
+</th:block>
+
+<th:block th:fragment="content">
+  <div class="p-4 lg:p-8 max-w-7xl mx-auto">
+    <div class="mb-6 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+      <div>
+        <h1 class="text-3xl lg:text-4xl font-extrabold text-slate-800 leading-tight"
+            th:text="${isEdit} ? 'Edit Toko: ' + (mitra != null ? mitra.namaToko : req.namaToko) : 'Tambah Toko Baru'">
+          Edit Toko
+        </h1>
+        <p class="mt-2 text-sm text-slate-500 max-w-2xl"
+           th:text="${isEdit} ? 'Lakukan perubahan informasi untuk mitra toko ini.' : 'Lengkapi informasi toko baru untuk kebutuhan pengiriman dan penagihan bon.'">
+          Lengkapi informasi toko.
+        </p>
+      </div>
+      <a th:href="@{/mitra}"
+         class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-500 hover:bg-slate-50 shadow-sm w-full sm:w-auto">
+        <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+        <span>Kembali</span>
+      </a>
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
+      <form th:action="${isEdit} ? @{/mitra/update/{id}(id=${id})} : @{/mitra/tambah}"
+            method="post" th:object="${req}" class="space-y-6">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+        <div th:if="${errorMessage}" class="flex items-start gap-3 bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-2xl">
+          <span class="material-symbols-outlined text-[18px] mt-0.5 flex-shrink-0">error</span>
+          <span th:text="${errorMessage}"></span>
+        </div>
+
+        <section class="bg-white border border-slate-200 rounded-3xl shadow-sm p-5 lg:p-7">
+          <div class="flex items-center gap-3 mb-5">
+            <div class="h-10 w-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]">storefront</span>
+            </div>
+            <div>
+              <h2 class="text-lg font-bold text-slate-800">Informasi Dasar</h2>
+              <p class="text-xs text-slate-500">Identitas utama toko untuk operasional pengiriman.</p>
+            </div>
+          </div>
+
+          <div class="space-y-5">
+            <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_220px] gap-4">
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400 mb-2">
+                  Nama Toko <span class="text-red-500">*</span>
+                </label>
+                <input type="text" th:field="*{namaToko}" placeholder="Masukkan nama toko"
+                       th:classappend="${#fields.hasErrors('namaToko')} ? 'border-red-300 focus:border-red-400 focus:ring-red-100' : 'border-slate-200 focus:border-primary focus:ring-primary/10'"
+                       class="w-full px-4 py-3 bg-slate-50 border rounded-2xl outline-none text-sm text-slate-700 focus:ring-4 transition-all"/>
+                <p th:if="${#fields.hasErrors('namaToko')}" th:errors="*{namaToko}" class="text-red-500 text-xs mt-1.5"></p>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400 mb-2">
+                  Kategori Toko <span class="text-red-500">*</span>
+                </label>
+                <select th:field="*{kategoriToko}" onchange="updateKodePreview()"
+                        th:classappend="${#fields.hasErrors('kategoriToko')} ? 'border-red-300 focus:border-red-400 focus:ring-red-100' : 'border-slate-200 focus:border-primary focus:ring-primary/10'"
+                        class="w-full px-4 py-3 bg-slate-50 border rounded-2xl outline-none text-sm text-slate-700 focus:ring-4 transition-all">
+                  <option value="">Pilih kategori toko</option>
+                  <option th:each="k : ${kategoriTokoList}"
+                          th:value="${k.id}"
+                          th:text="${k.nama}"
+                          th:data-prefix="${k.prefix}"></option>
+                </select>
+                <p th:if="${#fields.hasErrors('kategoriToko')}" th:errors="*{kategoriToko}" class="text-red-500 text-xs mt-1.5"></p>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400 mb-2">
+                  Kode Toko
+                </label>
+                <div class="h-[50px] rounded-2xl border border-slate-200 bg-slate-50 px-4 flex items-center text-sm font-semibold text-slate-600">
+                  <span th:if="${isEdit and mitra != null}" th:text="${mitra.kodeToko}">GSR-0001</span>
+                  <span th:unless="${isEdit and mitra != null}" id="kodePreview">Akan otomatis dibuat</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400 mb-2">
+                  Golongan
+                </label>
+                <input type="text" th:field="*{golongan}" placeholder="Contoh: A, B, C"
+                       class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl outline-none text-sm text-slate-700 focus:ring-4 focus:border-primary focus:ring-primary/10 transition-all"/>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400 mb-2">
+                  Nama Contact Person
+                </label>
+                <input type="text" th:field="*{contactPerson}" placeholder="Masukkan nama contact person"
+                       class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl outline-none text-sm text-slate-700 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all"/>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400 mb-2">
+                  Nomor Telepon / Kontak
+                </label>
+                <input type="text" th:field="*{telepon}" placeholder="Masukkan nomor telepon/hp"
+                       class="w-full px-4 py-3 bg-slate-50 border rounded-2xl outline-none text-sm text-slate-700 focus:ring-4 transition-all"/>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="bg-white border border-slate-200 rounded-3xl shadow-sm p-5 lg:p-7">
+          <div class="flex items-center gap-3 mb-5">
+            <div class="h-10 w-10 rounded-2xl bg-cyan-50 text-cyan-700 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]">location_on</span>
+            </div>
+            <div>
+              <h2 class="text-lg font-bold text-slate-800">Lokasi & Alamat</h2>
+              <p class="text-xs text-slate-500">Alamat toko dan tautan maps untuk memudahkan pengiriman.</p>
+            </div>
+          </div>
+
+          <div class="space-y-5">
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400 mb-2">
+                Alamat Lengkap
+              </label>
+              <textarea th:field="*{alamat}" rows="4" placeholder="Masukkan alamat lengkap toko"
+                        class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl outline-none text-sm text-slate-700 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all resize-none"></textarea>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400 mb-2">
+                URL Google Maps
+              </label>
+              <div class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4">
+                <span class="material-symbols-outlined text-slate-400 text-[18px]">link</span>
+                <input type="url" th:field="*{linkMaps}" placeholder="https://maps.google.com/..."
+                       class="w-full py-3 bg-transparent outline-none text-sm text-slate-700"/>
+              </div>
+              <p class="text-xs text-slate-400 mt-1.5">Tempelkan tautan lokasi dari Google Maps atau Waze.</p>
+            </div>
+          </div>
+        </section>
+
+        <div class="flex justify-end">
+          <button type="submit"
+                  class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white rounded-xl text-sm font-bold hover:bg-primary-dim transition-all shadow-lg shadow-primary/15 min-w-[220px]">
+            <span class="material-symbols-outlined text-[18px]" th:text="${isEdit} ? 'save' : 'add_business'">save</span>
+            <span th:text="${isEdit} ? 'Simpan Perubahan' : 'Simpan Toko'">Simpan</span>
+          </button>
+        </div>
+      </form>
+
+      <aside class="space-y-4">
+        <div class="bg-teal-50 border border-teal-100 rounded-3xl p-5 shadow-sm">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="h-10 w-10 rounded-2xl bg-white text-teal-700 flex items-center justify-center shadow-sm">
+              <span class="material-symbols-outlined text-[20px]">tips_and_updates</span>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-slate-800">Panduan Pengisian</h3>
+              <p class="text-xs text-slate-500">Supaya data toko lebih rapi dan mudah dipakai tim lapangan.</p>
+            </div>
+          </div>
+          <div class="space-y-3 text-sm text-slate-600">
+            <p>Kode toko dibuat otomatis berdasarkan kategori toko yang dipilih.</p>
+            <p>Pastikan nama toko sesuai nama yang dikenal tim operasional dan penagihan.</p>
+            <p>Gunakan nomor telepon aktif agar konfirmasi pengiriman lebih cepat.</p>
+            <p>Tempelkan link lokasi maps untuk memudahkan pengantaran dan validasi alamat.</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</th:block>
+
+<th:block th:fragment="extraScript">
+  <script>
+    const kategoriPrefixMap = {};
+    const kategoriNamaMap = {};
+    document.querySelectorAll('[name="kategoriToko"] option[data-prefix]').forEach((option) => {
+      kategoriPrefixMap[option.value] = option.getAttribute('data-prefix');
+      kategoriNamaMap[option.value] = option.textContent;
+    });
+
+    function buildKodePreview(value) {
+      const prefix = kategoriPrefixMap[value];
+      if (!prefix) {
+        return 'Akan otomatis dibuat';
+      }
+      return prefix + '-0001 (nomor urut otomatis)';
+    }
+
+    function updateKodePreview() {
+      const kategoriSelect = document.querySelector('[name="kategoriToko"]');
+      const prev = document.getElementById('kodePreview');
+      const kategoriLabel = document.getElementById('kategoriLabelPreview');
+      if (!kategoriSelect) return;
+
+      if (prev) {
+        prev.textContent = buildKodePreview(kategoriSelect.value);
+      }
+      if (kategoriLabel) {
+        kategoriLabel.textContent = kategoriNamaMap[kategoriSelect.value] || 'Pilih kategori toko terlebih dahulu.';
+      }
+    }
+
+    updateKodePreview();
+  </script>
+</th:block>
+</body>
+</html>

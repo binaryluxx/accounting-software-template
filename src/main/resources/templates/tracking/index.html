@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(breadcrumb=~{::breadcrumb}, content=~{::content}, extraScript=~{::extraScript})}">
+<head><title>Tracking Kategori Barang</title></head>
+<body>
+<th:block th:fragment="breadcrumb"><span class="text-on-surface font-medium">Control Panel</span><span class="mx-2 text-slate-300">></span><span class="text-on-surface font-medium">Tracking Kategori Barang</span></th:block>
+<th:block th:fragment="content">
+<div class="p-4 lg:p-8 max-w-[1600px] mx-auto space-y-6">
+  <div>
+    <h2 class="text-2xl lg:text-3xl font-extrabold text-on-surface">Tracking Kategori Barang</h2>
+    <p class="text-on-surface-variant mt-1 text-sm">Lacak alur tiap kategori barang dari batch masuk, sampai keluar ke bon dan perjalanan.</p>
+  </div>
+
+  <form method="get" th:action="@{/tracking-barang}" class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 lg:p-5">
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">Jenis Barang</label>
+        <select id="jenisBarangFilter" name="jenisBarang" class="w-full rounded-xl border-slate-200 text-sm">
+          <option value="">Semua Jenis</option>
+          <option th:each="jenis : ${jenisBarangList}"
+                  th:value="${jenis.id}"
+                  th:text="${jenis.nama}"
+                  th:selected="${jenis.id == jenisBarang}">Umum</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">Kategori / Ukuran</label>
+        <select id="ukuranBarangFilter" name="ukuranBarang" class="w-full rounded-xl border-slate-200 text-sm">
+          <option value="">Semua Ukuran</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">Tanggal Dari</label>
+        <input type="date" name="tanggalDari" th:value="${tanggalDari}" class="w-full rounded-xl border-slate-200 text-sm"/>
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">Tanggal Sampai</label>
+        <input type="date" name="tanggalSampai" th:value="${tanggalSampai}" class="w-full rounded-xl border-slate-200 text-sm"/>
+      </div>
+      <div class="flex items-end gap-2">
+        <button type="submit" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary-dim w-full">
+          <span class="material-symbols-outlined text-[18px]">filter_alt</span>
+          Terapkan
+        </button>
+        <a th:href="@{/tracking-barang}" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50">
+          Reset
+        </a>
+      </div>
+    </div>
+    <div class="mt-3 text-xs text-slate-400">
+      Periode aktif:
+      <span class="font-semibold text-slate-600" th:text="${periodeLabel}">Semua periode</span>
+    </div>
+  </form>
+
+  <div th:if="${selectedKategoriLabel != null}" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Kategori Aktif</div>
+      <div class="text-sm font-bold text-slate-800" th:text="${selectedKategoriLabel}">Kategori / Ukuran</div>
+      <div class="text-xs text-slate-400 mt-1">Saldo awal periode: <span class="font-semibold text-slate-600" th:text="${saldoAwalPeriode} + ' unit'">0 unit</span></div>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Stok Dasar Saat Ini</div>
+      <div class="text-3xl font-extrabold text-slate-900" th:text="${stokDasarSaatIni}">0</div>
+      <div class="text-xs text-slate-500 mt-1">unit terverifikasi</div>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Stok Tersedia Saat Ini</div>
+      <div class="text-3xl font-extrabold text-primary" th:text="${stokTersediaSaatIni}">0</div>
+      <div class="text-xs text-slate-500 mt-1">unit siap dialokasikan</div>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Masuk Periode</div>
+      <div class="text-3xl font-extrabold text-emerald-600" th:text="${totalMasukPeriode}">0</div>
+      <div class="text-xs text-slate-500 mt-1"><span th:text="${batchMasuk}">0</span> batch</div>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Keluar Periode</div>
+      <div class="text-3xl font-extrabold text-amber-600" th:text="${totalKeluarPeriode}">0</div>
+      <div class="text-xs text-slate-500 mt-1"><span th:text="${bonKeluar}">0</span> bon</div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-100">
+      <h3 class="text-lg font-bold text-on-surface">Ringkasan Kategori</h3>
+      <p class="text-sm text-on-surface-variant mt-1">Pilih kategori untuk melihat jejak masuk dan keluarnya secara detail.</p>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse min-w-[980px]">
+        <thead>
+        <tr class="bg-surface-container-low">
+          <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Jenis Barang</th>
+          <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Ukuran</th>
+          <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant text-right">Stok Dasar</th>
+          <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant text-right">Stok Tersedia</th>
+          <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant text-right">Masuk Periode</th>
+          <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant text-right">Keluar Periode</th>
+          <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant text-center">Batch</th>
+          <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant text-center">Bon</th>
+          <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant text-right">Aksi</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:if="${#lists.isEmpty(summaryList)}">
+          <td colspan="9" class="px-5 py-16 text-center text-on-surface-variant">Belum ada data kategori yang bisa ditrack.</td>
+        </tr>
+        <tr th:each="item : ${summaryList}" class="border-t border-slate-50 hover:bg-slate-50">
+          <td class="px-5 py-4 text-sm font-semibold text-slate-800" th:text="${item.jenisNama}">Umum</td>
+          <td class="px-5 py-4 text-sm text-slate-600" th:text="${item.ukuranNama}">23</td>
+          <td class="px-5 py-4 text-sm text-right font-semibold text-slate-800" th:text="${item.stokDasarSaatIni}">0</td>
+          <td class="px-5 py-4 text-sm text-right font-semibold" th:classappend="${item.stokTersediaSaatIni < 0 ? ' text-red-600' : ' text-primary'}" th:text="${item.stokTersediaSaatIni}">0</td>
+          <td class="px-5 py-4 text-sm text-right text-emerald-600 font-semibold" th:text="${item.totalMasukPeriode}">0</td>
+          <td class="px-5 py-4 text-sm text-right text-amber-600 font-semibold" th:text="${item.totalKeluarPeriode}">0</td>
+          <td class="px-5 py-4 text-sm text-center text-slate-600" th:text="${item.jumlahBatchMasuk}">0</td>
+          <td class="px-5 py-4 text-sm text-center text-slate-600" th:text="${item.jumlahBonKeluar}">0</td>
+          <td class="px-5 py-4 text-right">
+            <a th:href="@{/tracking-barang(jenisBarang=${item.jenisId}, ukuranBarang=${item.ukuranId}, tanggalDari=${tanggalDari}, tanggalSampai=${tanggalSampai})}"
+               class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary-dim">
+              <span class="material-symbols-outlined text-[16px]">timeline</span>
+              Lihat Jejak
+            </a>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-100 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div>
+        <h3 class="text-lg font-bold text-on-surface">Timeline Masuk & Keluar</h3>
+        <p class="text-sm text-on-surface-variant mt-1" th:if="${selectedKategoriLabel != null}">
+          Jejak kronologis kategori
+          <span class="font-semibold text-slate-700" th:text="${selectedKategoriLabel}">Kategori / Ukuran</span>.
+        </p>
+        <p class="text-sm text-on-surface-variant mt-1" th:if="${selectedKategoriLabel == null}">
+          Pilih salah satu kategori dari tabel ringkasan di atas untuk melihat detail jejaknya.
+        </p>
+      </div>
+      <a th:if="${selectedKategoriLabel != null and perm.can('TRACKING_BARANG_EXPORT')}"
+         th:href="@{/tracking-barang/export(jenisBarang=${jenisBarang}, ukuranBarang=${ukuranBarang}, tanggalDari=${tanggalDari}, tanggalSampai=${tanggalSampai})}"
+         class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">
+        <span class="material-symbols-outlined text-[18px]">download</span>
+        Export Excel
+      </a>
+    </div>
+    <div class="overflow-x-auto" th:if="${selectedKategoriLabel != null}">
+      <table class="w-full text-left border-collapse min-w-[1350px] 2xl:min-w-0">
+        <thead>
+        <tr class="bg-surface-container-low">
+          <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Tanggal</th>
+          <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Jam</th>
+          <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Tipe</th>
+          <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Referensi</th>
+          <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Pihak</th>
+          <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant text-right">Masuk</th>
+          <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant text-right">Keluar</th>
+          <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant text-right">Total</th>
+          <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Status</th>
+          <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Perubahan</th>
+          <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Catatan</th>
+          <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant text-right">Aksi</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:if="${#lists.isEmpty(timeline)}">
+          <td colspan="12" class="px-5 py-16 text-center text-on-surface-variant">Belum ada event masuk/keluar pada filter yang dipilih.</td>
+        </tr>
+        <tr th:each="event : ${timeline}" class="border-t border-slate-50 hover:bg-slate-50">
+          <td class="px-5 py-4 text-sm font-medium text-slate-700" th:text="${event.tanggalLabel}">01 Mei 2026</td>
+          <td class="px-5 py-4 text-sm text-slate-500" th:text="${event.waktuLabel}">08:30</td>
+          <td class="px-5 py-4">
+            <span th:if="${event.tipe == 'MASUK'}" class="inline-flex items-center px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-bold uppercase tracking-wider">Masuk</span>
+            <span th:if="${event.tipe == 'KELUAR'}" class="inline-flex items-center px-2.5 py-1 rounded-md bg-amber-50 text-amber-700 text-[10px] font-bold uppercase tracking-wider">Keluar</span>
+            <span th:if="${event.tipe == 'REVISI MASUK'}" class="inline-flex items-center px-2.5 py-1 rounded-md bg-violet-50 text-violet-700 text-[10px] font-bold uppercase tracking-wider">Revisi Masuk</span>
+            <span th:if="${event.tipe == 'REVISI KELUAR'}" class="inline-flex items-center px-2.5 py-1 rounded-md bg-fuchsia-50 text-fuchsia-700 text-[10px] font-bold uppercase tracking-wider">Revisi Keluar</span>
+          </td>
+          <td class="px-5 py-4 text-sm text-slate-700">
+            <div class="font-semibold" th:text="${event.referensiUtama}">SM-2026...</div>
+            <div class="text-xs text-slate-400 mt-0.5" th:text="${event.referensiSekunder}">No perjalanan</div>
+          </td>
+          <td class="px-5 py-4 text-sm text-slate-600" th:text="${event.pihak}">admin</td>
+          <td class="px-5 py-4 text-sm text-right font-semibold text-emerald-600" th:text="${event.jumlahMasuk > 0 ? '+' + event.jumlahMasuk : '-'}">+10</td>
+          <td class="px-5 py-4 text-sm text-right font-semibold text-amber-600" th:text="${event.jumlahKeluar > 0 ? '-' + event.jumlahKeluar : '-'}">-10</td>
+          <td class="px-5 py-4 text-sm text-right font-bold text-primary" th:text="${event.totalSetelah}">0</td>
+          <td class="px-5 py-4 text-xs text-slate-500" th:text="${event.status}">DIVERIFIKASI</td>
+          <td class="px-5 py-4 text-sm text-slate-600" th:text="${event.detailPerubahan != null && !event.detailPerubahan.isBlank() ? event.detailPerubahan : '-'}">-</td>
+          <td class="px-5 py-4 text-sm text-slate-500" th:text="${event.catatan != null && !event.catatan.isBlank() ? event.catatan : '-'}">-</td>
+          <td class="px-5 py-4">
+            <div class="flex items-center justify-end gap-2">
+              <a th:if="${event.detailUrl != null && !event.detailUrl.isBlank()}"
+                 th:href="${event.detailUrl}"
+                 class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+                <span th:text="${event.detailLabel != null && !event.detailLabel.isBlank() ? event.detailLabel : 'Lihat Detail'}">Lihat Detail</span>
+              </a>
+              <a th:if="${event.secondaryUrl != null && !event.secondaryUrl.isBlank()}"
+                 th:href="${event.secondaryUrl}"
+                 class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white hover:bg-primary-dim">
+                <span class="material-symbols-outlined text-[16px]">local_shipping</span>
+                <span th:text="${event.secondaryLabel != null && !event.secondaryLabel.isBlank() ? event.secondaryLabel : 'Detail Perjalanan'}">Detail Perjalanan</span>
+              </a>
+            </div>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+    <div th:if="${selectedKategoriLabel == null}" class="px-5 py-16 text-center text-on-surface-variant">
+      <span class="material-symbols-outlined text-4xl block mb-3 opacity-30">timeline</span>
+      <p class="text-sm">Pilih kategori barang untuk melihat jejak masuk sampai keluar.</p>
+    </div>
+  </div>
+</div>
+</th:block>
+
+<th:block th:fragment="extraScript">
+<script th:inline="javascript">
+  const ukuranByJenisTracking = /*[[${ukuranByJenis}]]*/ {};
+  let selectedTrackingUkuran = /*[[${ukuranBarang}]]*/ '';
+
+  function refreshTrackingUkuranOptions() {
+    const jenisEl = document.getElementById('jenisBarangFilter');
+    const ukuranEl = document.getElementById('ukuranBarangFilter');
+    const jenisValue = jenisEl ? jenisEl.value : '';
+    const options = ukuranByJenisTracking[jenisValue] || [];
+
+    ukuranEl.innerHTML = '';
+    const allOpt = document.createElement('option');
+    allOpt.value = '';
+    allOpt.textContent = 'Semua Ukuran';
+    ukuranEl.appendChild(allOpt);
+
+    options.forEach((item) => {
+      const option = document.createElement('option');
+      option.value = item.id;
+      option.textContent = item.nama;
+      if (selectedTrackingUkuran && selectedTrackingUkuran === item.id) {
+        option.selected = true;
+      }
+      ukuranEl.appendChild(option);
+    });
+
+    if (!jenisValue) {
+      ukuranEl.value = '';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const jenisEl = document.getElementById('jenisBarangFilter');
+    const ukuranEl = document.getElementById('ukuranBarangFilter');
+    if (!jenisEl) return;
+    refreshTrackingUkuranOptions();
+    jenisEl.addEventListener('change', () => {
+      selectedTrackingUkuran = '';
+      refreshTrackingUkuranOptions();
+    });
+    if (ukuranEl) {
+      ukuranEl.addEventListener('change', () => {
+        selectedTrackingUkuran = ukuranEl.value;
+      });
+    }
+  });
+</script>
+</th:block>
+</body>
+</html>

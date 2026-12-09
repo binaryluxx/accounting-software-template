@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(breadcrumb=~{::breadcrumb}, content=~{::content}, extraScript=~{::extraScript})}">
+<head>
+  <title>Verifikasi Stok Masuk</title>
+</head>
+<body>
+
+<th:block th:fragment="breadcrumb">
+  <a th:href="@{/gudang}" class="text-primary hover:underline">Gudang</a>
+  <span class="text-slate-400 mx-1">›</span>
+  <span class="text-slate-500">Stok Masuk</span>
+  <span class="text-slate-400 mx-1">›</span>
+  <span class="text-on-surface font-medium"
+        th:text="${'Verifikasi ' + (stok.noBatch != null ? stok.noBatch : '')}">Verifikasi #SM-20231024-01</span>
+</th:block>
+
+<th:block th:fragment="content">
+  <div class="p-4 lg:p-8 max-w-7xl mx-auto">
+
+    <!-- Header -->
+    <div class="mb-6 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+      <div>
+        <h1 class="text-3xl lg:text-4xl font-extrabold text-slate-800 leading-tight">Verifikasi Stok Masuk</h1>
+        <p class="text-sm text-slate-500 mt-2 max-w-2xl">
+          Lakukan pengecekan fisik barang sebelum menyetujui penambahan stok ke sistem inventaris gudang.
+        </p>
+      </div>
+
+      <div class="inline-flex items-center gap-2 rounded-xl border px-4 py-3 self-start"
+           th:classappend="${stok.status == 'DIVERIFIKASI' ? ' bg-[#EAF4EC] border-[#B6D8C0] text-[#134A29]' : (stok.status == 'DITOLAK' ? ' bg-[#FBEAE6] border-[#EFC9C1] text-[#9B2C1F]' : (stok.status == 'DIREVISI' ? ' bg-purple-50 border-purple-200 text-purple-700' : ' bg-[#FBF0DA] border-[#EBD5A8] text-[#7A4A08]'))}">
+        <span class="material-symbols-outlined text-[18px]">inventory_2</span>
+        <span class="text-sm font-semibold"
+              th:text="${'Status: ' + (stok.status == 'DIVERIFIKASI' ? 'Terverifikasi' : (stok.status == 'DITOLAK' ? 'Ditolak' : (stok.status == 'DIREVISI' ? 'Revisi Menunggu Verifikasi' : 'Menunggu Verifikasi')))}">
+          Status: Menunggu Verifikasi
+        </span>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+
+      <!-- Left Content -->
+      <div class="xl:col-span-8 space-y-5">
+
+        <!-- Informasi Pengiriman -->
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 lg:p-6">
+          <div class="flex items-start justify-between gap-4 flex-col md:flex-row">
+            <div class="flex items-center gap-3">
+              <div class="h-12 w-12 rounded-xl bg-slate-100 flex items-center justify-center">
+                <span class="material-symbols-outlined text-slate-600">local_shipping</span>
+              </div>
+              <div>
+                <h2 class="text-xl font-bold text-slate-800">Informasi Pengiriman</h2>
+                <p class="text-sm text-slate-500" th:text="${stok.noBatch}">BatchNumber</p>
+              </div>
+            </div>
+
+            <div class="text-left md:text-right">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tanggal Masuk</div>
+              <div class="text-xl font-bold text-slate-800 mt-1"
+                   th:text="${(stok.status == 'DIREVISI' and stok.draftTanggalMasuk != null ? #temporals.format(stok.draftTanggalMasuk,'dd MMMM yyyy') : (stok.tanggalMasuk != null ? #temporals.format(stok.tanggalMasuk,'dd MMMM yyyy') : '-'))}">
+                24 Oktober 2023
+              </div>
+              <div class="text-sm text-slate-500 mt-1"
+                   th:text="${stok.jamMasuk != null ? #temporals.format(stok.jamMasuk,'HH:mm') : (stok.createdAt != null ? #temporals.format(stok.createdAt,'HH:mm') : '00:00')} + ' WIB'">09:45 WIB</div>
+            </div>
+          </div>
+
+          <div class="mt-6 border-t border-slate-200 pt-5 grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Petugas Penerima</div>
+              <div class="text-lg font-semibold text-slate-800 mt-1"
+                   th:text="${stok.namaPenerima != null ? stok.namaPenerima : (stok.createdBy != null ? stok.createdBy : '-')}">
+                Ahmad Subardjo
+              </div>
+            </div>
+
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Ringkasan Batch</div>
+              <div class="mt-2 flex flex-wrap gap-2">
+                <span class="inline-flex items-center rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700"
+                      th:text="${((stok.status == 'DIREVISI' and stok.draftItems != null) ? #lists.size(stok.draftItems) : (stok.items != null ? #lists.size(stok.items) : 0)) + ' Jenis Item'}">
+                  2 Jenis Item
+                </span>
+                <span class="inline-flex items-center rounded-xl bg-primary-container px-3 py-1.5 text-xs font-semibold text-on-primary-container"
+                      th:text="${((stok.status == 'DIREVISI' and stok.draftTotalMasuk != null) ? #numbers.formatInteger(stok.draftTotalMasuk,0,'COMMA') : (stok.totalMasuk != null ? #numbers.formatInteger(stok.totalMasuk,0,'COMMA') : '0')) + ' Unit'}">
+                  750 Unit
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-5" th:if="${(stok.status == 'DIREVISI' and stok.draftCatatan != null and !#strings.isEmpty(stok.draftCatatan)) or (stok.status != 'DIREVISI' and stok.catatan != null and !#strings.isEmpty(stok.catatan))}">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Catatan</div>
+            <p class="text-sm text-slate-600 mt-1" th:text="${stok.status == 'DIREVISI' ? stok.draftCatatan : stok.catatan}">Catatan tambahan pengiriman.</p>
+          </div>
+
+          <div class="mt-5 rounded-xl border border-purple-200 bg-purple-50 px-4 py-3"
+               th:if="${stok.status == 'DIREVISI' and stok.revisiDiajukanAt != null}">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-purple-500">Draft Revisi Aktif</div>
+            <p class="mt-1 text-sm text-purple-700">
+              Data revisi masih ditahan sementara sampai diverifikasi ulang.
+            </p>
+            <p class="mt-1 text-xs text-purple-500"
+               th:text="${'Diajukan oleh ' + (stok.revisiDiajukanOleh != null ? stok.revisiDiajukanOleh : '-') + ' pada ' + #temporals.format(stok.revisiDiajukanAt,'dd/MM/yyyy HH:mm') + ' WIB'}">
+              Diajukan oleh admin
+            </p>
+          </div>
+        </div>
+
+        <div th:if="${stok.status == 'DIREVISI'}" class="bg-white border border-purple-200 rounded-2xl shadow-sm p-5 lg:p-6">
+          <div class="flex items-center gap-3 mb-5">
+            <div class="h-10 w-10 rounded-xl bg-purple-50 flex items-center justify-center">
+              <span class="material-symbols-outlined text-purple-600 text-[18px]">compare_arrows</span>
+            </div>
+            <div>
+              <h2 class="text-xl font-bold text-slate-800">Perbandingan Data Saat Ini & Draft Revisi</h2>
+              <p class="text-sm text-slate-500">Bandingkan data stok aktif dengan revisi yang sedang diajukan sebelum diverifikasi ulang.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <div class="flex items-center justify-between gap-3 mb-4">
+                <h3 class="text-base font-bold text-slate-800">Data Saat Ini</h3>
+                <span class="inline-flex rounded-lg bg-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-600">Aktif</span>
+              </div>
+              <div class="grid grid-cols-2 gap-3 text-sm">
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tanggal Masuk</div>
+                  <div class="mt-1 font-semibold text-slate-800"
+                       th:text="${stok.tanggalMasuk != null ? #temporals.format(stok.tanggalMasuk,'dd MMM yyyy') : '-'}">21 Apr 2026</div>
+                </div>
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Masuk</div>
+                  <div class="mt-1 font-semibold text-slate-800"
+                       th:text="${stok.totalMasuk != null ? #numbers.formatInteger(stok.totalMasuk,0,'COMMA') + ' unit' : '0 unit'}">0 unit</div>
+                </div>
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Rusak</div>
+                  <div class="mt-1 font-semibold text-slate-800"
+                       th:text="${stok.totalRusak != null ? #numbers.formatInteger(stok.totalRusak,0,'COMMA') + ' unit' : '0 unit'}">0 unit</div>
+                </div>
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Bagus</div>
+                  <div class="mt-1 font-semibold text-slate-800"
+                       th:text="${stok.totalBagus != null ? #numbers.formatInteger(stok.totalBagus,0,'COMMA') + ' unit' : '0 unit'}">0 unit</div>
+                </div>
+              </div>
+              <div class="mt-4" th:if="${stok.catatan != null and !#strings.isEmpty(stok.catatan)}">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Catatan Aktif</div>
+                <p class="mt-1 text-sm text-slate-600" th:text="${stok.catatan}">Catatan aktif</p>
+              </div>
+              <div class="mt-4">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Rincian Item Aktif</div>
+                <div class="rounded-xl border border-slate-200 overflow-hidden bg-white">
+                  <table class="w-full border-collapse text-sm">
+                    <thead class="bg-slate-100">
+                    <tr>
+                      <th class="px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">Jenis / Ukuran</th>
+                      <th class="px-3 py-2 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500">Masuk</th>
+                      <th class="px-3 py-2 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500">Bagus</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${stok.items == null || #lists.isEmpty(stok.items)}">
+                      <td colspan="3" class="px-3 py-4 text-center text-slate-400">Tidak ada item aktif.</td>
+                    </tr>
+                    <tr th:each="itemAktif : ${stok.items}" class="border-t border-slate-100">
+                      <td class="px-3 py-2 text-slate-700"
+                          th:text="${(itemAktif.jenisBarangNama != null ? itemAktif.jenisBarangNama : itemAktif.jenisBarang) + ' / ' + (itemAktif.ukuranBarangNama != null ? itemAktif.ukuranBarangNama : itemAktif.ukuranBarang)}">
+                        Kategori / Ukuran
+                      </td>
+                      <td class="px-3 py-2 text-center text-slate-700"
+                          th:text="${itemAktif.jumlahMasuk != null ? itemAktif.jumlahMasuk : 0}">0</td>
+                      <td class="px-3 py-2 text-center font-semibold text-teal-600"
+                          th:text="${itemAktif.jumlahBagus != null ? itemAktif.jumlahBagus : 0}">0</td>
+                    </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-purple-200 bg-purple-50 p-4">
+              <div class="flex items-center justify-between gap-3 mb-4">
+                <h3 class="text-base font-bold text-slate-800">Draft Revisi</h3>
+                <span class="inline-flex rounded-lg bg-purple-100 px-2.5 py-1 text-[11px] font-bold text-purple-700">Ajuan Baru</span>
+              </div>
+              <div class="grid grid-cols-2 gap-3 text-sm">
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-purple-500">Tanggal Masuk</div>
+                  <div class="mt-1 font-semibold"
+                       th:classappend="${stok.draftTanggalMasuk != stok.tanggalMasuk ? 'text-purple-700' : 'text-slate-800'}"
+                       th:text="${stok.draftTanggalMasuk != null ? #temporals.format(stok.draftTanggalMasuk,'dd MMM yyyy') : '-'}">21 Apr 2026</div>
+                </div>
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-purple-500">Total Masuk</div>
+                  <div class="mt-1 font-semibold"
+                       th:classappend="${stok.draftTotalMasuk != stok.totalMasuk ? 'text-purple-700' : 'text-slate-800'}"
+                       th:text="${stok.draftTotalMasuk != null ? #numbers.formatInteger(stok.draftTotalMasuk,0,'COMMA') + ' unit' : '0 unit'}">0 unit</div>
+                </div>
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-purple-500">Total Rusak</div>
+                  <div class="mt-1 font-semibold"
+                       th:classappend="${stok.draftTotalRusak != stok.totalRusak ? 'text-purple-700' : 'text-slate-800'}"
+                       th:text="${stok.draftTotalRusak != null ? #numbers.formatInteger(stok.draftTotalRusak,0,'COMMA') + ' unit' : '0 unit'}">0 unit</div>
+                </div>
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-purple-500">Total Bagus</div>
+                  <div class="mt-1 font-semibold"
+                       th:classappend="${stok.draftTotalBagus != stok.totalBagus ? 'text-purple-700' : 'text-slate-800'}"
+                       th:text="${stok.draftTotalBagus != null ? #numbers.formatInteger(stok.draftTotalBagus,0,'COMMA') + ' unit' : '0 unit'}">0 unit</div>
+                </div>
+              </div>
+              <div class="mt-4" th:if="${stok.draftCatatan != null and !#strings.isEmpty(stok.draftCatatan)}">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-purple-500">Catatan Revisi</div>
+                <p class="mt-1 text-sm"
+                   th:classappend="${stok.draftCatatan != stok.catatan ? 'text-purple-700 font-medium' : 'text-slate-600'}"
+                   th:text="${stok.draftCatatan}">Catatan revisi</p>
+              </div>
+              <div class="mt-4">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-purple-500 mb-2">Rincian Item Revisi</div>
+                <div class="rounded-xl border border-purple-200 overflow-hidden bg-white">
+                  <table class="w-full border-collapse text-sm">
+                    <thead class="bg-purple-100/60">
+                    <tr>
+                      <th class="px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-purple-700">Jenis / Ukuran</th>
+                      <th class="px-3 py-2 text-center text-[11px] font-bold uppercase tracking-wider text-purple-700">Masuk</th>
+                      <th class="px-3 py-2 text-center text-[11px] font-bold uppercase tracking-wider text-purple-700">Bagus</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${stok.draftItems == null || #lists.isEmpty(stok.draftItems)}">
+                      <td colspan="3" class="px-3 py-4 text-center text-slate-400">Tidak ada draft item.</td>
+                    </tr>
+                    <tr th:each="itemDraft : ${stok.draftItems}" class="border-t border-purple-100">
+                      <td class="px-3 py-2"
+                          th:classappend="${itemDraft.jumlahMasuk != null and itemDraft.jumlahBagus != null ? 'text-slate-700' : 'text-purple-700'}"
+                          th:text="${(itemDraft.jenisBarangNama != null ? itemDraft.jenisBarangNama : itemDraft.jenisBarang) + ' / ' + (itemDraft.ukuranBarangNama != null ? itemDraft.ukuranBarangNama : itemDraft.ukuranBarang)}">
+                        Kategori / Ukuran
+                      </td>
+                      <td class="px-3 py-2 text-center"
+                          th:classappend="${'text-purple-700 font-semibold'}"
+                          th:text="${itemDraft.jumlahMasuk != null ? itemDraft.jumlahMasuk : 0}">0</td>
+                      <td class="px-3 py-2 text-center font-semibold text-purple-700"
+                          th:text="${itemDraft.jumlahBagus != null ? itemDraft.jumlahBagus : 0}">0</td>
+                    </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daftar Barang -->
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 lg:p-6">
+          <div class="flex items-center gap-3 mb-5">
+            <div class="h-10 w-10 rounded-xl bg-teal-50 flex items-center justify-center">
+              <span class="material-symbols-outlined text-teal-600 text-[18px]">inventory</span>
+            </div>
+            <div>
+              <h2 class="text-xl font-bold text-slate-800">Daftar Barang yang Diterima</h2>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[760px] border-collapse">
+              <thead>
+              <tr class="border-b border-slate-200">
+                <th class="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">Produk</th>
+                <th class="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">Ukuran</th>
+                <th class="px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500">Kuantitas</th>
+                <th class="px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-red-400">Busuk</th>
+                <th class="px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-orange-400">Pecah</th>
+                <th class="px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-amber-400">Retak</th>
+                <th class="px-4 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-teal-500">Bagus</th>
+              </tr>
+              </thead>
+              <tbody>
+              <tr th:if="${(stok.status == 'DIREVISI' ? stok.draftItems : stok.items) == null || #lists.isEmpty(stok.status == 'DIREVISI' ? stok.draftItems : stok.items)}">
+                <td colspan="7" class="px-4 py-10 text-center text-slate-400 text-sm">
+                  Tidak ada item untuk diverifikasi.
+                </td>
+              </tr>
+
+              <tr th:each="d : ${stok.status == 'DIREVISI' ? stok.draftItems : stok.items}" class="border-b border-slate-100 last:border-b-0">
+                <td class="px-4 py-4">
+                  <div class="flex items-center gap-3">
+                    <div class="h-9 w-9 rounded-lg bg-slate-100 flex items-center justify-center">
+                      <span class="material-symbols-outlined text-slate-500 text-[18px]">inventory_2</span>
+                    </div>
+                    <div>
+                      <div class="text-sm font-semibold text-slate-800"
+                           th:text="${d.jenisBarangNama != null ? d.jenisBarangNama : d.jenisBarang}">
+                        Nama Barang
+                      </div>
+                      <div class="text-xs text-slate-400"
+                           th:text="${d.jenisBarang != null ? d.jenisBarang : '-'}">
+                        #BATCH-1024-Y
+                      </div>
+                    </div>
+                  </div>
+                </td>
+
+                <td class="px-4 py-4">
+                    <span class="inline-flex rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700"
+                          th:text="${d.ukuranBarangNama != null ? d.ukuranBarangNama : d.ukuranBarang}">
+                      GRADE A
+                    </span>
+                </td>
+
+                <td class="px-4 py-4 text-center">
+                    <span class="text-lg font-bold text-slate-800"
+                          th:text="${d.jumlahMasuk != null ? #numbers.formatInteger(d.jumlahMasuk,0,'COMMA') : 0}">
+                      500
+                    </span>
+                  <span class="text-xs text-slate-500 ml-1">Unit</span>
+                </td>
+
+                <td class="px-4 py-4 text-center text-sm text-slate-600"
+                    th:text="${d.jumlahBusuk != null ? d.jumlahBusuk : 0}">
+                  0
+                </td>
+
+                <td class="px-4 py-4 text-center text-sm text-slate-600"
+                    th:text="${d.jumlahPecah != null ? d.jumlahPecah : 0}">
+                  0
+                </td>
+
+                <td class="px-4 py-4 text-center text-sm text-slate-600"
+                    th:text="${d.jumlahRetak != null ? d.jumlahRetak : 0}">
+                  0
+                </td>
+
+                <td class="px-4 py-4 text-center text-sm font-bold text-teal-600"
+                    th:text="${d.jumlahBagus != null ? d.jumlahBagus : 0}">
+                  500
+                </td>
+              </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Summary bawah -->
+          <div class="mt-5 grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div class="rounded-xl bg-slate-50 p-4 text-center">
+              <div class="text-[11px] uppercase font-bold tracking-wider text-slate-400">Total Masuk</div>
+              <div class="text-xl font-bold text-slate-800 mt-1"
+                   th:text="${stok.status == 'DIREVISI' && stok.draftTotalMasuk != null ? #numbers.formatInteger(stok.draftTotalMasuk,0,'COMMA') : (stok.totalMasuk != null ? #numbers.formatInteger(stok.totalMasuk,0,'COMMA') : 0)}">
+                750
+              </div>
+            </div>
+            <div class="rounded-xl bg-red-50 p-4 text-center">
+              <div class="text-[11px] uppercase font-bold tracking-wider text-red-400">Busuk + Pecah + Retak</div>
+              <div class="text-xl font-bold text-red-600 mt-1"
+                   th:text="${stok.status == 'DIREVISI' && stok.draftTotalRusak != null ? #numbers.formatInteger(stok.draftTotalRusak,0,'COMMA') : (stok.totalRusak != null ? #numbers.formatInteger(stok.totalRusak,0,'COMMA') : 0)}">
+                0
+              </div>
+            </div>
+            <div class="rounded-xl bg-teal-50 p-4 text-center">
+              <div class="text-[11px] uppercase font-bold tracking-wider text-teal-500">Unit Bagus</div>
+              <div class="text-xl font-bold text-teal-600 mt-1"
+                   th:text="${stok.status == 'DIREVISI' && stok.draftTotalBagus != null ? #numbers.formatInteger(stok.draftTotalBagus,0,'COMMA') : (stok.totalBagus != null ? #numbers.formatInteger(stok.totalBagus,0,'COMMA') : 0)}">
+                750
+              </div>
+            </div>
+            <div class="rounded-xl bg-primary-container p-4 text-center">
+              <div class="text-[11px] uppercase font-bold tracking-wider text-on-primary-container/85">Jumlah Item</div>
+              <div class="text-xl font-bold text-on-primary-container mt-1"
+                   th:text="${stok.status == 'DIREVISI' && stok.draftItems != null ? #lists.size(stok.draftItems) : (stok.items != null ? #lists.size(stok.items) : 0)}">
+                2
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Sidebar -->
+      <div class="xl:col-span-4 space-y-5">
+
+        <!-- Keputusan -->
+        <div th:if="${perm.can('GUDANG_VERIFY')}" class="bg-slate-100 border border-slate-200 rounded-2xl p-5">
+          <h3 class="text-xl font-bold text-slate-700 mb-5">Keputusan Verifikasi</h3>
+
+          <form th:action="@{/gudang/verifikasi/{id}/terima(id=${stok.id})}" method="post" class="mb-4">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <button type="submit"
+                    th:disabled="${stok.status != 'PENDING' and stok.status != 'DIREVISI'}"
+                    class="w-full flex items-center justify-center gap-2 px-4 py-4 rounded-xl text-sm font-bold text-white bg-primary hover:bg-primary-dim disabled:opacity-50 disabled:cursor-not-allowed">
+              <span class="material-symbols-outlined text-[18px]">verified</span>
+              Terima
+            </button>
+          </form>
+
+          <button type="button"
+                  th:disabled="${stok.status != 'PENDING' and stok.status != 'DIREVISI'}"
+                  onclick="openRejectModal()"
+                  class="w-full flex items-center justify-center gap-2 px-4 py-4 rounded-xl text-sm font-bold border border-slate-200 bg-white text-red-600 hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed">
+            <span class="material-symbols-outlined text-[18px]">cancel</span>
+            Tolak
+          </button>
+
+          <p class="text-xs text-slate-400 text-center mt-4">
+            Aksi ini akan mencatat log verifikasi ke dalam sistem audit.
+          </p>
+        </div>
+
+        <!-- Dokumentasi -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+          <h3 class="text-lg font-bold text-slate-700 mb-4">Dokumentasi Fisik</h3>
+
+          <div th:if="${(stok.status == 'DIREVISI' ? stok.draftFotoPath : stok.fotoPath) != null and !#strings.isEmpty(stok.status == 'DIREVISI' ? stok.draftFotoPath : stok.fotoPath)}" class="space-y-3">
+            <img th:src="@{'/' + ${(stok.status == 'DIREVISI' ? stok.draftFotoPath : stok.fotoPath)}}"
+                 alt="Dokumentasi Fisik"
+                 class="w-full h-52 object-cover rounded-xl border border-slate-200"/>
+
+            <a th:href="@{'/' + ${(stok.status == 'DIREVISI' ? stok.draftFotoPath : stok.fotoPath)}}" target="_blank"
+               class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+              <span class="material-symbols-outlined text-[18px]">open_in_new</span>
+              Lihat Dokumentasi
+            </a>
+          </div>
+
+          <div th:if="${(stok.status == 'DIREVISI' ? stok.draftFotoPath : stok.fotoPath) == null or #strings.isEmpty(stok.status == 'DIREVISI' ? stok.draftFotoPath : stok.fotoPath)}"
+               class="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
+            <span class="material-symbols-outlined text-slate-300 text-4xl">image</span>
+            <p class="text-sm text-slate-400 mt-3">Dokumentasi belum tersedia.</p>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <h3 class="text-lg font-bold text-slate-700">Riwayat Verifikasi & Penolakan</h3>
+            <span class="inline-flex items-center rounded-xl bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600"
+                  th:text="${stok.riwayatVerifikasi != null ? #lists.size(stok.riwayatVerifikasi) + ' log' : '0 log'}">
+              0 log
+            </span>
+          </div>
+
+          <div th:if="${stok.riwayatVerifikasi == null or #lists.isEmpty(stok.riwayatVerifikasi)}"
+               class="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-5 text-center text-sm text-slate-400">
+            Belum ada riwayat verifikasi atau penolakan.
+          </div>
+
+          <div th:if="${stok.riwayatVerifikasi != null and !#lists.isEmpty(stok.riwayatVerifikasi)}" class="space-y-3">
+            <div th:each="log, stat : ${stok.riwayatVerifikasi}"
+                 th:with="hasDetail=${(log.itemsSebelum != null and !#lists.isEmpty(log.itemsSebelum)) or (log.itemsSesudah != null and !#lists.isEmpty(log.itemsSesudah))}"
+                 th:attr="data-log-card=${hasDetail},data-target-id=${'stok-log-detail-' + stat.index}"
+                 th:classappend="${hasDetail} ? ' cursor-pointer hover:border-amber-brand hover:bg-amber-brand/10 transition-colors' : ''"
+                 class="rounded-xl border border-slate-200 p-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="inline-flex items-center rounded-lg px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider"
+                          th:classappend="${log.status == 'DIVERIFIKASI' ? ' bg-teal-100 text-teal-700' : (log.status == 'DITOLAK' ? ' bg-red-100 text-red-600' : ' bg-amber-100 text-amber-700')}"
+                          th:text="${log.status == 'DIVERIFIKASI' ? 'Diterima' : (log.status == 'DITOLAK' ? 'Ditolak' : 'Pending Ulang')}">
+                      Ditolak
+                    </span>
+                    <span class="text-sm font-semibold text-slate-800"
+                          th:text="${log.aksi == 'TOLAK' ? 'Penolakan Batch' : (log.aksi == 'TERIMA' ? 'Verifikasi Diterima' : (log.aksi == 'AJUKAN_REVISI' ? 'Pengajuan Perubahan Stok' : (log.aksi == 'EDIT_DRAFT_REVISI' ? 'Edit Draft Perubahan' : 'Edit Ulang Setelah Ditolak')))}">
+                      Penolakan Batch
+                    </span>
+                    <span th:if="${hasDetail}"
+                          class="inline-flex items-center gap-1 rounded-lg bg-purple-50 px-2 py-1 text-[11px] font-semibold text-purple-700">
+                      <span class="material-symbols-outlined text-[14px]">touch_app</span>
+                      Klik untuk lihat perubahan
+                    </span>
+                  </div>
+                  <p class="text-sm text-slate-600 mt-2"
+                     th:text="${log.pesan != null && !#strings.isEmpty(log.pesan) ? log.pesan : '-'}">Pesan penolakan</p>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-xs font-semibold text-slate-500"
+                       th:text="${log.diprosesOleh != null ? log.diprosesOleh : '-'}">admin</div>
+                   <div class="text-xs text-slate-400 mt-1"
+                       th:text="${log.diprosesAt != null ? #temporals.format(log.diprosesAt, 'dd/MM/yyyy HH:mm') + ' WIB' : '-'}">
+                    21/04/2026 14:20 WIB
+                  </div>
+                </div>
+              </div>
+
+              <div th:if="${hasDetail}"
+                   th:id="${'stok-log-detail-' + stat.index}"
+                   class="mt-4 hidden rounded-2xl border border-purple-200 bg-purple-50/40 p-4">
+                <div class="flex items-center gap-2 mb-3">
+                  <span class="material-symbols-outlined text-purple-600 text-[18px]">compare_arrows</span>
+                  <h4 class="text-sm font-bold text-slate-800">Detail Perubahan Stok</h4>
+                </div>
+
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                  <div class="rounded-xl border border-slate-200 bg-white p-3">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                      <h5 class="text-sm font-bold text-slate-800">Sebelum</h5>
+                      <span class="inline-flex rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-600">Data Aktif</span>
+                    </div>
+                    <div class="overflow-hidden rounded-xl border border-slate-200">
+                      <table class="w-full border-collapse text-sm">
+                        <thead class="bg-slate-100">
+                        <tr>
+                          <th class="px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">Jenis / Ukuran</th>
+                          <th class="px-3 py-2 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500">Masuk</th>
+                          <th class="px-3 py-2 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500">Bagus</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${log.itemsSebelum == null or #lists.isEmpty(log.itemsSebelum)}">
+                          <td colspan="3" class="px-3 py-4 text-center text-slate-400">Belum ada data sebelumnya.</td>
+                        </tr>
+                        <tr th:each="itemSebelum : ${log.itemsSebelum}" class="border-t border-slate-100">
+                          <td class="px-3 py-2 text-slate-700"
+                              th:text="${(itemSebelum.jenisBarangNama != null ? itemSebelum.jenisBarangNama : itemSebelum.jenisBarang) + ' / ' + (itemSebelum.ukuranBarangNama != null ? itemSebelum.ukuranBarangNama : itemSebelum.ukuranBarang)}">Kategori / Ukuran</td>
+                          <td class="px-3 py-2 text-center text-slate-700"
+                              th:text="${itemSebelum.jumlahMasuk != null ? itemSebelum.jumlahMasuk : 0}">0</td>
+                          <td class="px-3 py-2 text-center font-semibold text-teal-600"
+                              th:text="${itemSebelum.jumlahBagus != null ? itemSebelum.jumlahBagus : 0}">0</td>
+                        </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <div class="rounded-xl border border-purple-200 bg-white p-3">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                      <h5 class="text-sm font-bold text-slate-800">Sesudah</h5>
+                      <span class="inline-flex rounded-lg bg-purple-100 px-2 py-1 text-[11px] font-semibold text-purple-700">Ajuan Perubahan</span>
+                    </div>
+                    <div class="overflow-hidden rounded-xl border border-purple-200">
+                      <table class="w-full border-collapse text-sm">
+                        <thead class="bg-purple-100/60">
+                        <tr>
+                          <th class="px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-purple-700">Jenis / Ukuran</th>
+                          <th class="px-3 py-2 text-center text-[11px] font-bold uppercase tracking-wider text-purple-700">Masuk</th>
+                          <th class="px-3 py-2 text-center text-[11px] font-bold uppercase tracking-wider text-purple-700">Bagus</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${log.itemsSesudah == null or #lists.isEmpty(log.itemsSesudah)}">
+                          <td colspan="3" class="px-3 py-4 text-center text-slate-400">Belum ada data sesudah perubahan.</td>
+                        </tr>
+                        <tr th:each="itemSesudah : ${log.itemsSesudah}" class="border-t border-purple-100">
+                          <td class="px-3 py-2 text-slate-700"
+                              th:text="${(itemSesudah.jenisBarangNama != null ? itemSesudah.jenisBarangNama : itemSesudah.jenisBarang) + ' / ' + (itemSesudah.ukuranBarangNama != null ? itemSesudah.ukuranBarangNama : itemSesudah.ukuranBarang)}">Kategori / Ukuran</td>
+                          <td class="px-3 py-2 text-center font-semibold text-purple-700"
+                              th:text="${itemSesudah.jumlahMasuk != null ? itemSesudah.jumlahMasuk : 0}">0</td>
+                          <td class="px-3 py-2 text-center font-semibold text-purple-700"
+                              th:text="${itemSesudah.jumlahBagus != null ? itemSesudah.jumlahBagus : 0}">0</td>
+                        </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kembali -->
+        <div>
+          <a th:href="@{/gudang}"
+             class="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-700">
+            <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+            Kembali ke daftar gudang
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reject Modal -->
+  <div th:if="${perm.can('GUDANG_VERIFY')}" id="rejectModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="closeRejectModal()"></div>
+
+    <div class="relative bg-white rounded-2xl shadow-2xl p-6 max-w-lg w-full">
+      <h3 class="text-xl font-bold text-slate-800 mb-2">Tolak Verifikasi</h3>
+      <p class="text-sm text-slate-500 mb-5">
+        Masukkan alasan penolakan untuk batch
+        <strong th:text="${stok.noBatch}">SM-20231024-01</strong>.
+      </p>
+
+      <form th:action="@{/gudang/verifikasi/{id}/tolak(id=${stok.id})}" method="post" class="space-y-4">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-2">Alasan Penolakan</label>
+          <textarea name="alasan" rows="4" required
+                    placeholder="Tulis alasan penolakan stok..."
+                    class="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-red-200 focus:border-red-400 resize-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-3">
+          <button type="button"
+                  onclick="closeRejectModal()"
+                  class="px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50">
+            Batal
+          </button>
+          <button type="submit"
+                  class="px-5 py-2.5 bg-red-600 text-white rounded-xl text-sm font-semibold hover:bg-red-700">
+            Konfirmasi Tolak
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</th:block>
+
+<th:block th:fragment="extraScript">
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      document.querySelectorAll('[data-log-card="true"]').forEach(function (card) {
+        card.addEventListener('click', function (event) {
+          if (event.target.closest('a, button, form')) {
+            return;
+          }
+
+          const targetId = card.getAttribute('data-target-id');
+          const detail = targetId ? document.getElementById(targetId) : null;
+          if (!detail) {
+            return;
+          }
+
+          detail.classList.toggle('hidden');
+          card.classList.toggle('border-amber-brand');
+          card.classList.toggle('bg-amber-brand/10');
+        });
+      });
+    });
+
+    function openRejectModal() {
+      document.getElementById('rejectModal').classList.remove('hidden');
+      document.getElementById('rejectModal').classList.add('flex');
+    }
+
+    function closeRejectModal() {
+      document.getElementById('rejectModal').classList.add('hidden');
+      document.getElementById('rejectModal').classList.remove('flex');
+    }
+  </script>
+</th:block>
+
+</body>
+</html>

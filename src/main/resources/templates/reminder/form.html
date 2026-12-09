@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(breadcrumb=~{::breadcrumb}, content=~{::content}, extraScript=~{::extraScript})}">
+<head><title th:text="${isEdit ? 'Edit Reminder' : 'Tambah Reminder'}">Reminder</title></head>
+<body>
+<th:block th:fragment="breadcrumb">
+  <a th:href="@{/reminder}" class="text-primary hover:underline">Reminder</a>
+  <span class="text-slate-400 mx-1">></span>
+  <span class="text-on-surface font-medium" th:text="${isEdit ? 'Edit' : 'Tambah'}"></span>
+</th:block>
+<th:block th:fragment="content">
+<div class="p-4 lg:p-8 max-w-5xl mx-auto">
+  <div class="mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+    <div>
+      <h2 class="text-2xl lg:text-3xl font-extrabold text-on-surface" th:text="${isEdit ? 'Edit Reminder Mitra' : 'Tambah Reminder Mitra'}">Tambah Reminder Mitra</h2>
+      <p class="text-on-surface-variant mt-1 text-sm">Pilih satu hari, lalu tentukan mitra-mitra yang harus diingatkan untuk dihubungi.</p>
+    </div>
+    <a th:href="@{/reminder}" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-slate-200 bg-white text-slate-600 rounded-xl text-sm font-semibold hover:bg-slate-50">
+      <span class="material-symbols-outlined text-[16px]">arrow_back</span>Batal
+    </a>
+  </div>
+
+  <form th:action="${isEdit ? '/reminder/update/' + id : '/reminder/tambah'}" method="post" class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.3fr)_320px] gap-5">
+    <div class="space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+        <div class="flex items-center gap-3 mb-5">
+          <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]">calendar_month</span>
+          </div>
+          <div>
+            <h3 class="font-bold text-on-surface">Pilih Hari</h3>
+            <p class="text-xs text-on-surface-variant mt-0.5">Satu record reminder berlaku untuk satu hari.</p>
+          </div>
+        </div>
+        <select name="hari" class="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl bg-slate-50 outline-none focus:border-primary">
+          <option value="">Pilih hari reminder</option>
+          <option th:each="hari : ${hariOptions}" th:value="${hari.id}" th:text="${hari.nama}" th:selected="${req.hari == hari.id}"></option>
+        </select>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+        <div class="flex items-center gap-3 mb-5">
+          <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]">groups</span>
+          </div>
+          <div>
+            <h3 class="font-bold text-on-surface">Pilih Mitra</h3>
+            <p class="text-xs text-on-surface-variant mt-0.5">Mitra yang harus dihubungi pada hari reminder ini.</p>
+          </div>
+        </div>
+        <div class="mb-4">
+          <input type="text" id="mitraSearch" placeholder="Cari nama toko / telepon..." class="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl bg-slate-50 outline-none focus:border-primary"/>
+        </div>
+        <div class="max-h-[420px] overflow-y-auto space-y-2" id="mitraChecklist">
+          <label th:each="mitra : ${mitraList}" class="reminder-mitra-option flex items-start gap-3 px-4 py-3 rounded-xl border border-slate-200 hover:border-primary hover:bg-slate-50 cursor-pointer">
+            <input type="checkbox" name="mitraIds" th:value="${mitra.id}" th:checked="${req.mitraIds != null and #lists.contains(req.mitraIds, mitra.id)}" class="mt-1 rounded border-slate-300 text-primary focus:ring-primary"/>
+            <div class="min-w-0">
+              <div class="text-sm font-semibold text-slate-800 reminder-mitra-name" th:text="${mitra.namaToko}">Nama Toko</div>
+              <div class="text-xs text-slate-500 mt-1">
+                <span th:text="${mitra.contactPerson != null and !#strings.isEmpty(mitra.contactPerson) ? mitra.contactPerson : '-'}">CP</span>
+                <span class="mx-1">•</span>
+                <span class="reminder-mitra-phone" th:text="${mitra.telepon != null ? mitra.telepon : '-'}">Telepon</span>
+              </div>
+            </div>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+        <h3 class="font-bold text-on-surface mb-4">Ringkasan</h3>
+        <div class="space-y-4 text-sm">
+          <div class="rounded-xl bg-slate-50 border border-slate-200 px-4 py-3">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Hari Dipilih</div>
+            <div id="selectedHariCount" class="mt-2 text-2xl font-extrabold text-slate-800">1</div>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 px-4 py-3">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Mitra Dipilih</div>
+            <div id="selectedMitraCount" class="mt-2 text-2xl font-extrabold text-primary">0</div>
+          </div>
+          <div class="rounded-xl bg-blue-50 border border-blue-100 px-4 py-4 text-xs text-blue-700 leading-relaxed">
+            Reminder ini akan muncul di dashboard sesuai hari yang dipilih, lalu user bisa menandai mitra yang sudah dihubungi pada hari itu.
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary-dim">
+        <span class="material-symbols-outlined text-[18px]">save</span>
+        <span th:text="${isEdit ? 'Simpan Perubahan' : 'Simpan Reminder'}">Simpan Reminder</span>
+      </button>
+    </div>
+  </form>
+</div>
+</th:block>
+<th:block th:fragment="extraScript">
+<script>
+const mitraSearchInput = document.getElementById('mitraSearch');
+const reminderOptions = Array.from(document.querySelectorAll('.reminder-mitra-option'));
+
+function updateReminderSummary() {
+  document.getElementById('selectedHariCount').textContent = document.querySelector('select[name="hari"]')?.value ? 1 : 0;
+  document.getElementById('selectedMitraCount').textContent = document.querySelectorAll('input[name="mitraIds"]:checked').length;
+}
+
+mitraSearchInput?.addEventListener('input', function() {
+  const keyword = this.value.trim().toLowerCase();
+  reminderOptions.forEach(option => {
+    const name = option.querySelector('.reminder-mitra-name')?.textContent?.toLowerCase() || '';
+    const phone = option.querySelector('.reminder-mitra-phone')?.textContent?.toLowerCase() || '';
+    option.classList.toggle('hidden', keyword && !name.includes(keyword) && !phone.includes(keyword));
+  });
+});
+
+document.querySelectorAll('select[name="hari"], input[name="mitraIds"]').forEach(input => {
+  input.addEventListener('change', updateReminderSummary);
+});
+
+updateReminderSummary();
+</script>
+</th:block>
+</body>
+</html>

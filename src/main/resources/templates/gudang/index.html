@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(breadcrumb=~{::breadcrumb}, content=~{::content}, extraScript=~{::extraScript})}">
+<head>
+  <title>Gudang</title>
+</head>
+<body>
+
+<th:block th:fragment="breadcrumb">
+  <span class="text-on-surface font-medium">Gudang</span>
+</th:block>
+
+<th:block th:fragment="content">
+      <div class="p-4 lg:p-8 max-w-7xl mx-auto"
+       th:with="canGudangList=${perm.can('GUDANG_VIEW')},
+                canGudangStockOverview=${perm.can('GUDANG_STOCK_OVERVIEW')},
+                canGudangDetail=${perm.can('GUDANG_DETAIL_VIEW')}">
+
+    <!-- Header -->
+    <div class="mb-6 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+      <div>
+        <p class="app-eyebrow text-[11px] text-amber-ink">Operasional · Stok Masuk</p>
+        <h1 class="mt-2 text-3xl lg:text-4xl font-extrabold text-on-surface leading-tight app-title">Gudang</h1>
+        <p class="text-sm text-on-surface-variant mt-3 max-w-2xl">
+          Kelola dan verifikasi penerimaan barang dari supplier. Pastikan kualitas dan kuantitas sesuai standar.
+        </p>
+      </div>
+      <a th:if="${canGudangList and perm.can('GUDANG_CREATE')}" th:href="@{/gudang/tambah}"
+         class="inline-flex items-center justify-center gap-2 bg-primary text-on-primary px-5 py-3 rounded-xl font-semibold text-sm hover:bg-primary-dim transition shadow-lg shadow-primary/20 active:scale-95 w-full sm:w-auto lg:ml-auto">
+        <span class="material-symbols-outlined text-[18px]">add</span>
+        <span>Tambah Stok Baru</span>
+      </a>
+    </div>
+
+    <div th:if="${canGudangStockOverview}"
+         class="relative overflow-hidden rounded-3xl border border-[#3A2412] bg-gradient-to-br from-[#4A2F1B] via-[#422A16] to-[#34200F] text-[#FFF9EE] shadow-xl shadow-primary/20 mb-6">
+      <div class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#E8A33D]/70 to-transparent"></div>
+      <div class="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-[#E8A33D]/15 blur-3xl"></div>
+      <div class="pointer-events-none absolute -left-20 -bottom-24 h-64 w-64 rounded-full bg-[#E8A33D]/10 blur-3xl"></div>
+
+      <div class="relative p-6 lg:p-8">
+        <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
+          <div class="max-w-xl">
+            <div class="inline-flex items-center gap-2 rounded-full border border-[#E8A33D]/30 bg-[#E8A33D]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#F0C77E]">
+              <span class="material-symbols-outlined text-[15px]">inventory_2</span>
+              Kondisi Stok · Real-Time
+            </div>
+            <h2 class="mt-4 text-2xl lg:text-3xl font-extrabold leading-tight app-title">Kondisi Stok Barang di Gudang</h2>
+            <p class="mt-2 text-sm leading-relaxed text-[#F6E3C4]/80">
+              Stok tersedia dihitung dari stok terverifikasi dikurangi seluruh bon aktif.
+              Perjalanan atau bon yang dibatalkan otomatis mengembalikan stok.
+            </p>
+            <div class="mt-4 flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-semibold text-[#F6E3C4]/85">
+                <span class="material-symbols-outlined text-[14px] text-[#E8A33D]">category</span>
+                <span th:text="${stockComposition.totalJenis}">1</span> jenis
+              </span>
+              <span class="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-semibold text-[#F6E3C4]/85">
+                <span class="material-symbols-outlined text-[14px] text-[#E8A33D]">straighten</span>
+                <span th:text="${stockComposition.totalKategori}">16</span> kategori ukuran
+              </span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full lg:max-w-xl">
+            <div class="rounded-2xl border border-white/10 bg-white/5 p-4">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[16px] text-[#E8A33D]">inventory_2</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#F6E3C4]/70">Stok Dasar</span>
+              </div>
+              <div class="mt-2 flex items-end gap-1.5 flex-wrap">
+                <span class="text-3xl font-extrabold tabular-nums text-[#FFF9EE]" th:text="${#numbers.formatInteger(stockComposition.totalBoxDasar,0,'COMMA')}">0</span>
+                <span class="mb-1 text-[11px] font-bold uppercase tracking-wider text-[#F6E3C4]/70">kemasan</span>
+                <span class="mb-0.5 text-lg font-extrabold tabular-nums text-[#F6E3C4]" th:text="'+' + ${#numbers.formatInteger(stockComposition.totalUnitDasar,0,'COMMA')}">+0</span>
+                <span class="mb-1 text-[11px] font-bold uppercase tracking-wider text-[#F6E3C4]/70">unit</span>
+              </div>
+              <p class="mt-2 text-xs text-[#F6E3C4]/70">Total stok bagus terverifikasi</p>
+            </div>
+
+            <div class="rounded-2xl border border-[#E8A33D]/40 bg-[#E8A33D]/10 p-4">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[16px] text-[#F0C77E]">storefront</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#F0C77E]">Stok Tersedia</span>
+              </div>
+              <div class="mt-2 flex items-end gap-1.5 flex-wrap">
+                <span class="text-3xl font-extrabold tabular-nums text-[#F0C77E]" th:text="${#numbers.formatInteger(stockComposition.totalBoxTersedia,0,'COMMA')}">0</span>
+                <span class="mb-1 text-[11px] font-bold uppercase tracking-wider text-[#F0C77E]/85">kemasan</span>
+                <span class="mb-0.5 text-lg font-extrabold tabular-nums text-[#F0C77E]" th:text="'+' + ${#numbers.formatInteger(stockComposition.totalUnitTersedia,0,'COMMA')}">+0</span>
+                <span class="mb-1 text-[11px] font-bold uppercase tracking-wider text-[#F0C77E]/85">unit</span>
+              </div>
+              <p class="mt-2 text-xs text-[#F0C77E]/85">Siap dipakai untuk pesanan baru</p>
+            </div>
+
+            <div class="rounded-2xl border border-white/10 bg-white/5 p-4">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[16px] text-[#E8A33D]">pending_actions</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#F6E3C4]/70">Tertahan Bon</span>
+              </div>
+              <div class="mt-2 flex items-end gap-1.5 flex-wrap">
+                <span class="text-3xl font-extrabold tabular-nums text-[#FFF9EE]" th:text="${#numbers.formatInteger(stockComposition.totalBoxTertahan,0,'COMMA')}">0</span>
+                <span class="mb-1 text-[11px] font-bold uppercase tracking-wider text-[#F6E3C4]/70">kemasan</span>
+                <span class="mb-0.5 text-lg font-extrabold tabular-nums text-[#F6E3C4]" th:text="'+' + ${#numbers.formatInteger(stockComposition.totalUnitTertahan,0,'COMMA')}">+0</span>
+                <span class="mb-1 text-[11px] font-bold uppercase tracking-wider text-[#F6E3C4]/70">unit</span>
+              </div>
+              <p class="mt-2 text-xs text-[#F6E3C4]/70">Bon aktif yang belum lunas</p>
+            </div>
+
+            <div class="rounded-2xl border border-white/10 bg-white/5 p-4">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[16px] text-[#E8A33D]">task_alt</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#F6E3C4]/70">Terjual Lunas</span>
+              </div>
+              <div class="mt-2 flex items-end gap-1.5 flex-wrap">
+                <span class="text-3xl font-extrabold tabular-nums text-[#FFF9EE]" th:text="${#numbers.formatInteger(stockComposition.totalBoxLunas,0,'COMMA')}">0</span>
+                <span class="mb-1 text-[11px] font-bold uppercase tracking-wider text-[#F6E3C4]/70">kemasan</span>
+                <span class="mb-0.5 text-lg font-extrabold tabular-nums text-[#F6E3C4]" th:text="'+' + ${#numbers.formatInteger(stockComposition.totalUnitLunas,0,'COMMA')}">+0</span>
+                <span class="mb-1 text-[11px] font-bold uppercase tracking-wider text-[#F6E3C4]/70">unit</span>
+              </div>
+              <p class="mt-2 text-xs text-[#F6E3C4]/70">Bon yang sudah lunas</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6" th:with="totalAktif=${stockComposition.totalStokTersedia + stockComposition.totalStokTertahan}">
+          <div th:if="${totalAktif > 0}" class="rounded-2xl border border-white/10 bg-white/5 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#F6E3C4]/70">Ketersediaan stok</span>
+              <span class="text-xs font-semibold text-[#F6E3C4]/85">
+                <span class="font-extrabold text-[#F0C77E]" th:text="${#numbers.formatDecimal(stockComposition.totalStokTersedia * 100.0 / totalAktif, 1, 0)}">0</span>% bebas dari bon aktif
+              </span>
+            </div>
+            <div class="mt-2 flex h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+              <div class="h-full rounded-full bg-gradient-to-r from-[#E8A33D] to-[#F0C77E]"
+                   th:style="|width:${#numbers.formatDecimal(stockComposition.totalStokTersedia * 100.0 / totalAktif, 1, 0)}%|"></div>
+            </div>
+            <div class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[#F6E3C4]/70">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-2 w-2 rounded-full bg-[#E8A33D]"></span>
+                Tersedia
+                <span class="font-bold text-[#FFF9EE]" th:text="${#numbers.formatInteger(stockComposition.totalStokTersedia,0,'COMMA')}">0</span> unit
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-2 w-2 rounded-full bg-white/25"></span>
+                Tertahan bon
+                <span class="font-bold text-[#FFF9EE]" th:text="${#numbers.formatInteger(stockComposition.totalStokTertahan,0,'COMMA')}">0</span> unit
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-5 rounded-2xl border border-white/10 bg-white/5 px-4 py-4 text-sm text-[#F6E3C4]/75"
+             th:if="${stockComposition.rincianJenis == null or #lists.isEmpty(stockComposition.rincianJenis)}">
+          Belum ada stok barang terverifikasi yang bisa diringkas.
+        </div>
+      </div>
+    </div>
+
+    <!-- Katalog stok per kategori -->
+    <section th:if="${canGudangStockOverview and stockComposition.rincianJenis != null and !#lists.isEmpty(stockComposition.rincianJenis)}" class="mb-8">
+      <div class="mb-4">
+        <h2 class="text-xl font-bold text-on-surface">Stok Tersedia per Kategori</h2>
+        <p class="mt-1 text-sm text-on-surface-variant">
+          30 unit = 1 kemasan. Angka kemasan dan unit ditampilkan terpisah.
+        </p>
+      </div>
+
+      <div class="space-y-6">
+        <div th:each="jenis : ${stockComposition.rincianJenis}">
+          <div class="mb-3 flex flex-wrap items-center gap-2">
+            <h3 class="text-base font-extrabold text-on-surface" th:text="${jenis.jenis}">Umum</h3>
+            <span class="inline-flex items-center gap-1 rounded-lg bg-primary-container px-2.5 py-1 text-xs font-bold text-on-primary-container">
+              <span class="tabular-nums" th:text="${#numbers.formatInteger(jenis.stokTersedia,0,'COMMA')}">0</span> unit tersedia
+            </span>
+            <span class="inline-flex items-center gap-1 rounded-lg bg-surface-container px-2.5 py-1 text-xs font-semibold text-on-surface-variant">
+              <span class="tabular-nums" th:text="${jenis.totalKategori}">6</span> kategori
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 lg:gap-4">
+            <article th:each="kategori : ${jenis.kategoriList}" class="app-card">
+              <div class="flex items-center justify-between border-b border-[#E7DCC9]/70 px-4 py-3">
+                <span class="inline-flex items-center gap-1.5 rounded-lg bg-[#E8A33D] px-2.5 py-1 text-xs font-extrabold text-[#4A2F1B]"
+                      th:text="${kategori.nama}">Besar</span>
+                <span class="material-symbols-outlined text-[18px] text-on-surface-variant/60">inventory_2</span>
+              </div>
+              <div class="p-4">
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="rounded-xl bg-surface-container-low px-3 py-2">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Kemasan</div>
+                    <div class="mt-1 text-2xl font-extrabold tabular-nums text-on-surface"
+                         th:text="${#numbers.formatInteger(kategori.boxTersedia,0,'COMMA')}">0</div>
+                  </div>
+                  <div class="rounded-xl bg-surface-container-low px-3 py-2">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Unit</div>
+                    <div class="mt-1 text-2xl font-extrabold tabular-nums text-on-surface"
+                         th:text="${#numbers.formatInteger(kategori.unitTersedia,0,'COMMA')}">0</div>
+                  </div>
+                </div>
+                <p class="mt-2 text-xs text-on-surface-variant">
+                  Stok dasar:
+                  <span class="tabular-nums" th:text="${kategori.boxDasar}">0</span> kemasan
+                  <span class="tabular-nums" th:text="${kategori.unitDasar}">0</span> unit
+                </p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div th:if="${canGudangList}" class="bg-white border border-slate-200 rounded-2xl p-4 lg:p-5 shadow-sm mb-5">
+      <form th:action="@{/gudang}" method="get" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 gudang-filter-form">
+        <input type="hidden" name="keyword" th:value="${keyword}"/>
+        <input type="hidden" name="status" th:value="${status}"/>
+        <input type="hidden" name="size" th:value="${pageSize}"/>
+        <label class="block">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Periode Bulan</span>
+          <input type="month" name="bulan" th:value="${bulan}" data-auto-submit="change"
+                 class="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm bg-white outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"/>
+        </label>
+        <label class="block md:col-span-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Rentang Tanggal</span>
+          <div class="mt-2 relative">
+            <input type="hidden" name="tanggalDari" th:value="${tanggalDari}" data-range-hidden="from"/>
+            <input type="hidden" name="tanggalSampai" th:value="${tanggalSampai}" data-range-hidden="to"/>
+            <input type="text"
+                   th:value="${(tanggalDari != null and tanggalSampai != null) ? tanggalDari + ' - ' + tanggalSampai : ''}"
+                   data-date-range-picker
+                   placeholder="Rentang terpilih"
+                   class="w-full rounded-xl border border-slate-200 bg-white pl-11 pr-4 py-2.5 text-sm text-slate-600 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary cursor-pointer"/>
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px] pointer-events-none">calendar_month</span>
+          </div>
+        </label>
+        <div class="flex items-end">
+          <div class="w-full rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 text-sm text-slate-600">
+            Tanggal aktif:<br>
+            <span class="font-bold text-slate-800"
+                  th:text="${periodFilter.periodeLabel}">
+              April 2026
+            </span>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Summary Cards -->
+    <div th:if="${canGudangList}" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-7">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <span class="mb-4 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-primary-container text-on-primary-container">
+          <span class="material-symbols-outlined text-[20px]">inventory_2</span>
+        </span>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Total Masuk</div>
+        <div class="text-3xl font-extrabold tabular-nums text-slate-800 leading-none"
+             th:text="${#numbers.formatInteger(summary.totalMasuk,0,'COMMA')}">0</div>
+        <div class="text-sm text-slate-500 mt-1">Unit</div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <span class="mb-4 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+          <span class="material-symbols-outlined text-[20px]">verified</span>
+        </span>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Diterima</div>
+        <div class="text-3xl font-extrabold tabular-nums text-slate-800 leading-none"
+             th:text="${batchSummary.diterima}">0</div>
+        <div class="text-sm text-slate-500 mt-1">Batch</div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <span class="mb-4 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#FBF0DA] text-[#7A4A08]">
+          <span class="material-symbols-outlined text-[20px]">schedule</span>
+        </span>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Menunggu Verifikasi</div>
+        <div class="text-3xl font-extrabold tabular-nums text-slate-800 leading-none"
+             th:text="${batchSummary.pending}">0</div>
+        <div class="text-sm text-slate-500 mt-1">Batch</div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <span class="mb-4 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#FBEAE6] text-[#9B2C1F]">
+          <span class="material-symbols-outlined text-[20px]">cancel</span>
+        </span>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Ditolak</div>
+        <div class="text-3xl font-extrabold tabular-nums text-slate-800 leading-none"
+             th:text="${batchSummary.ditolak}">0</div>
+        <div class="text-sm text-slate-500 mt-1">Batch</div>
+      </div>
+    </div>
+
+    <!-- Log Card -->
+    <div th:if="${canGudangList}" class="bg-slate-50 border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <div class="px-5 lg:px-6 py-5 flex items-center justify-between border-b border-slate-200">
+        <h2 class="text-xl font-bold text-slate-800">Daftar Stok Masuk</h2>
+
+        <div class="flex items-center gap-2">
+          <a th:if="${perm.can('GUDANG_EXPORT')}"
+             th:href="@{/gudang/export(keyword=${keyword},status=${status},bulan=${bulan},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}"
+             class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700 shadow-sm">
+            <span class="material-symbols-outlined text-[18px]">download</span>
+            Export Excel
+          </a>
+          <form th:action="@{/gudang}" method="get" class="hidden lg:flex items-center gap-4 flex-wrap justify-end gudang-filter-form">
+            <input type="hidden" name="size" th:value="${pageSize}"/>
+            <input type="hidden" name="bulan" th:value="${bulan}"/>
+            <input type="hidden" name="tanggalDari" th:value="${tanggalDari}"/>
+            <input type="hidden" name="tanggalSampai" th:value="${tanggalSampai}"/>
+            <div class="relative">
+              <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">search</span>
+              <input type="text" name="keyword" th:value="${keyword}" placeholder="Cari batch atau supplier..."
+                     data-auto-submit="keyword"
+                     class="w-72 pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white shadow-sm"/>
+            </div>
+            <select name="status" data-auto-submit="change"
+                    class="min-w-[150px] px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white text-slate-600 shadow-sm">
+              <option value="">Semua Status</option>
+              <option value="PENDING" th:selected="${status == 'PENDING'}">Pending</option>
+              <option value="DIVERIFIKASI" th:selected="${status == 'DIVERIFIKASI'}">Diverifikasi</option>
+              <option value="DITOLAK" th:selected="${status == 'DITOLAK'}">Ditolak</option>
+            </select>
+            <a th:href="@{/gudang}"
+               class="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-500 hover:bg-slate-100 shadow-sm">
+              Reset
+            </a>
+          </form>
+        </div>
+      </div>
+
+      <!-- Mobile search -->
+      <div class="lg:hidden px-4 py-4 border-b border-slate-200 bg-white">
+        <form th:action="@{/gudang}" method="get" class="grid grid-cols-1 sm:grid-cols-2 gap-4 gudang-filter-form">
+          <input type="hidden" name="size" th:value="${pageSize}"/>
+          <input type="hidden" name="bulan" th:value="${bulan}"/>
+          <input type="hidden" name="tanggalDari" th:value="${tanggalDari}"/>
+          <input type="hidden" name="tanggalSampai" th:value="${tanggalSampai}"/>
+          <div class="relative sm:col-span-2">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">search</span>
+            <input type="text" name="keyword" th:value="${keyword}" placeholder="Cari batch atau supplier..."
+                   data-auto-submit="keyword"
+                   class="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white shadow-sm"/>
+          </div>
+          <select name="status" data-auto-submit="change"
+                  class="px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white text-slate-600 shadow-sm">
+            <option value="">Semua Status</option>
+            <option value="PENDING" th:selected="${status == 'PENDING'}">Pending</option>
+            <option value="DIVERIFIKASI" th:selected="${status == 'DIVERIFIKASI'}">Diverifikasi</option>
+            <option value="DITOLAK" th:selected="${status == 'DITOLAK'}">Ditolak</option>
+          </select>
+          <div class="flex items-center justify-end gap-2 sm:col-span-2">
+            <a th:href="@{/gudang}"
+               class="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-500">
+              Reset
+            </a>
+          </div>
+        </form>
+      </div>
+
+      <!-- Desktop Table -->
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full min-w-[1080px] border-collapse">
+          <thead>
+          <tr class="bg-slate-100 border-b border-slate-200">
+            <th class="w-12 px-4 py-4"></th>
+            <th class="px-4 py-4 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">Tanggal</th>
+            <th class="px-4 py-4 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">ID Batch</th>
+            <th class="px-4 py-4 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">Item</th>
+            <th class="px-4 py-4 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Unit</th>
+            <th class="px-4 py-4 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">Input Oleh</th>
+            <th class="px-4 py-4 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">Status</th>
+            <th class="px-4 py-4 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500">Aksi</th>
+          </tr>
+          </thead>
+
+          <tbody>
+          <tr th:if="${data.isEmpty()}">
+            <td colspan="8" class="px-6 py-16 text-center text-slate-400">
+              <span class="material-symbols-outlined text-4xl block mb-3 opacity-30">inventory_2</span>
+              <p class="text-sm">Belum ada data stok masuk.</p>
+            </td>
+          </tr>
+
+          <th:block th:each="item, stat : ${data.content}"
+                    th:with="displayTanggal=${item.status == 'DIREVISI' and item.draftTanggalMasuk != null ? item.draftTanggalMasuk : item.tanggalMasuk},
+                             displayItems=${item.status == 'DIREVISI' and item.draftItems != null ? item.draftItems : item.items},
+                             displayTotalMasuk=${item.status == 'DIREVISI' and item.draftTotalMasuk != null ? item.draftTotalMasuk : item.totalMasuk}">
+            <!-- Main Row -->
+            <tr class="bg-white border-b border-slate-200 hover:bg-slate-50 transition">
+              <td class="px-4 py-4 align-top">
+                <button type="button"
+                        class="h-7 w-7 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-400 hover:bg-slate-100"
+                        th:attr="onclick=|toggleDetail('detail_${stat.index}', this)|">
+                  <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+                </button>
+              </td>
+
+              <td class="px-4 py-4 align-top">
+                <div class="text-sm font-bold text-slate-700"
+                     th:text="${displayTanggal != null ? #temporals.format(displayTanggal,'dd MMM yyyy') : '-'}">24 Okt 2023</div>
+                <div class="text-xs text-slate-400"
+                     th:text="${item.jamMasuk != null ? #temporals.format(item.jamMasuk,'HH:mm') : (item.createdAt != null ? #temporals.format(item.createdAt,'HH:mm') : '00:00')} + ' WIB'">
+                  00:00 WIB
+                </div>
+              </td>
+
+              <td class="px-4 py-4 align-top">
+                <a th:href="@{/gudang/verifikasi/{id}(id=${item.id})}"
+                   class="text-sm font-bold text-amber-ink break-words hover:text-primary hover:underline"
+                   th:text="${item.noBatch != null ? item.noBatch : '-'}">
+                  #BATCH-892
+                </a>
+              </td>
+
+              <td class="px-4 py-4 align-top">
+                  <span class="inline-flex flex-col leading-tight rounded-xl bg-primary-container px-3 py-1.5 text-xs font-semibold text-on-primary-container">
+                    <span th:text="${displayItems != null ? #lists.size(displayItems) : 0} + ' Jenis'">3 Jenis</span>
+                    <span class="text-[10px] text-on-primary-container/85">Item</span>
+                  </span>
+              </td>
+
+              <td class="px-4 py-4 align-top">
+                <div class="text-lg font-extrabold tabular-nums text-slate-800"
+                     th:text="${displayTotalMasuk != null ? #numbers.formatInteger(displayTotalMasuk,0,'COMMA') : 0}">1,240</div>
+                <div class="text-xs text-slate-500">Unit</div>
+              </td>
+
+              <td class="px-4 py-4 align-top">
+                <div class="flex items-center gap-2">
+                  <div class="h-6 w-6 rounded-full bg-slate-200 text-[10px] font-bold text-slate-600 flex items-center justify-center"
+                       th:text="${item.namaPenerima != null && !#strings.isEmpty(item.namaPenerima) ? #strings.substring(item.namaPenerima,0,1).toUpperCase() : 'U'}">
+                    U
+                  </div>
+                  <div class="text-sm text-slate-700"
+                       th:text="${item.namaPenerima != null ? item.namaPenerima : (item.createdBy != null ? item.createdBy : '-')}">Budi</div>
+                </div>
+              </td>
+
+              <td class="px-4 py-4 align-top">
+                  <span class="inline-flex rounded-xl px-3 py-1 text-[11px] font-bold"
+                        th:classappend="${item.status == 'DIVERIFIKASI' ? ' bg-[#EAF4EC] text-[#134A29]' : (item.status == 'DITOLAK' ? ' bg-[#FBEAE6] text-[#9B2C1F]' : (item.status == 'DIREVISI' ? ' bg-purple-100 text-purple-700' : ' bg-[#FBF0DA] text-[#7A4A08]'))}"
+                        th:text="${item.status == 'DIVERIFIKASI' ? 'Verifikasi' : (item.status == 'DITOLAK' ? 'Ditolak' : (item.status == 'DIREVISI' ? 'Revisi' : 'Pending'))}">
+                    Verifikasi
+                  </span>
+              </td>
+
+              <td class="px-4 py-4 align-top">
+                <div class="flex justify-end gap-2">
+                  <a th:if="${canGudangDetail}"
+                     th:href="@{/gudang/verifikasi/{id}(id=${item.id})}"
+                     class="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-primary-container text-on-primary-container hover:bg-[#EFD9B4]"
+                     title="Detail">
+                    <span class="material-symbols-outlined text-[18px]">visibility</span>
+                  </a>
+
+                  <a th:if="${perm.can('GUDANG_VERIFY') and item.status == 'PENDING'}"
+                     th:href="@{/gudang/verifikasi/{id}(id=${item.id})}"
+                     class="hidden"
+                     title="Verifikasi">
+                  </a>
+
+                  <a th:if="${perm.can('GUDANG_SUBMIT_REVISION') and item.status == 'DIVERIFIKASI'}"
+                     th:href="@{/gudang/update/{id}(id=${item.id})}"
+                     class="inline-flex items-center gap-1 px-2.5 py-1.5 text-purple-600 hover:bg-purple-50 rounded-lg text-xs font-semibold"
+                     title="Ajukan Revisi">
+                    <span class="material-symbols-outlined text-[15px]">edit_note</span> Revisi
+                  </a>
+
+                  <a th:if="${perm.can('GUDANG_EDIT') and (item.status == 'PENDING' or item.status == 'DITOLAK' or item.status == 'DIREVISI')}"
+                     th:href="@{/gudang/update/{id}(id=${item.id})}"
+                     class="flex items-center gap-1 px-2.5 py-1.5 text-primary hover:bg-primary/10 rounded-lg text-xs font-semibold">
+                    <span class="material-symbols-outlined text-[15px]">edit_square</span> Edit
+                  </a>
+
+                  <button th:if="${perm.can('GUDANG_DELETE') and (item.status == 'PENDING' or item.status == 'DITOLAK')}"
+                          type="button"
+                          th:data-id="${item.id}"
+                          th:data-batch="${item.noBatch}"
+                          onclick="showDeleteModal(this)"
+                          class="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-red-50 text-red-500 hover:bg-red-100"
+                          title="Hapus">
+                    <span class="material-symbols-outlined text-[18px]">delete</span>
+                  </button>
+                </div>
+              </td>
+
+            <!-- Detail Row -->
+            <tr th:id="|detail_${stat.index}|" class="hidden bg-slate-50">
+              <td></td>
+              <td colspan="7" class="px-4 pb-4">
+                <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                  <table class="w-full border-collapse">
+                    <thead>
+                    <tr class="bg-slate-100 border-b border-slate-200">
+                      <th class="px-4 py-3 text-left text-xs font-bold text-slate-500">Jenis Barang</th>
+                      <th class="px-4 py-3 text-left text-xs font-bold text-slate-500">Ukuran</th>
+                      <th class="px-4 py-3 text-center text-xs font-bold text-slate-500">Bagus</th>
+                      <th class="px-4 py-3 text-center text-xs font-bold text-slate-500">Retak</th>
+                      <th class="px-4 py-3 text-center text-xs font-bold text-slate-500">Pecah</th>
+                      <th class="px-4 py-3 text-center text-xs font-bold text-slate-500">Busuk</th>
+                      <th class="px-4 py-3 text-center text-xs font-bold text-slate-500">Total</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${displayItems == null || #lists.isEmpty(displayItems)}">
+                      <td colspan="7" class="px-4 py-4 text-sm text-slate-500">Detail item tidak tersedia.</td>
+                    </tr>
+
+                    <tr th:each="d : ${displayItems}" class="border-b border-slate-100 last:border-b-0">
+                      <td class="px-4 py-3 text-sm text-slate-700"
+                          th:text="${d.jenisBarangNama != null ? d.jenisBarangNama : d.jenisBarang}">Nama Barang Ras</td>
+                      <td class="px-4 py-3 text-sm text-slate-700"
+                          th:text="${d.ukuranBarangNama != null ? d.ukuranBarangNama : d.ukuranBarang}">Besar</td>
+                      <td class="px-4 py-3 text-center text-sm font-semibold text-slate-700"
+                          th:text="${d.jumlahBagus != null ? d.jumlahBagus : 0}">480</td>
+                      <td class="px-4 py-3 text-center text-sm text-slate-700"
+                          th:text="${d.jumlahRetak != null ? d.jumlahRetak : 0}">12</td>
+                      <td class="px-4 py-3 text-center text-sm text-slate-700"
+                          th:text="${d.jumlahPecah != null ? d.jumlahPecah : 0}">5</td>
+                      <td class="px-4 py-3 text-center text-sm text-red-500"
+                          th:text="${d.jumlahBusuk != null ? d.jumlahBusuk : 0}">3</td>
+                      <td class="px-4 py-3 text-center text-sm font-bold text-slate-800"
+                          th:text="${d.jumlahMasuk != null ? d.jumlahMasuk : 0}">500</td>
+                    </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </td>
+            </tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile -->
+      <div class="md:hidden divide-y divide-slate-200 bg-white">
+        <div th:if="${data.isEmpty()}" class="py-16 text-center text-slate-400">
+          <span class="material-symbols-outlined text-4xl block mb-3 opacity-30">inventory_2</span>
+          <p class="text-sm">Belum ada data stok masuk.</p>
+        </div>
+
+        <div th:each="item : ${data.content}" class="p-4">
+          <div class="space-y-3">
+            <div class="min-w-0">
+              <a th:if="${canGudangDetail}"
+                 th:href="@{/gudang/verifikasi/{id}(id=${item.id})}"
+                 class="text-sm font-bold text-amber-ink hover:text-primary hover:underline"
+                 th:text="${item.noBatch}">SM-20260410-001</a>
+              <p class="text-sm text-slate-700 mt-1"
+                 th:text="${item.namaPenerima != null ? item.namaPenerima : (item.createdBy != null ? item.createdBy : '-')}">admin</p>
+              <p class="text-xs text-slate-500 mt-1"
+                 th:text="${item.tanggalMasuk != null ? #temporals.format(item.tanggalMasuk,'dd MMM yyyy') : '-'}">10 Apr 2026</p>
+              <p class="text-xs text-slate-400 mt-1"
+                 th:text="${item.jamMasuk != null ? #temporals.format(item.jamMasuk,'HH:mm') : (item.createdAt != null ? #temporals.format(item.createdAt,'HH:mm') : '00:00')} + ' WIB'">
+                00:00 WIB
+              </p>
+
+              <div class="flex items-center gap-2 mt-2">
+                <span class="inline-flex rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600"
+                      th:text="${(item.items != null ? #lists.size(item.items) : 0) + ' jenis'}">2 jenis</span>
+
+                <span class="text-xs font-semibold text-slate-700"
+                      th:text="${(item.totalMasuk != null ? item.totalMasuk : 0) + ' unit'}">1000 unit</span>
+              </div>
+
+              <div class="mt-2">
+                <span class="inline-flex rounded-xl px-3 py-1 text-[11px] font-bold"
+                      th:classappend="${item.status == 'DIVERIFIKASI'} ? ' bg-[#EAF4EC] text-[#134A29]' :
+                                      (${item.status == 'DITOLAK'} ? ' bg-[#FBEAE6] text-[#9B2C1F]' : (${item.status == 'DIREVISI'} ? ' bg-purple-100 text-purple-700' : ' bg-[#FBF0DA] text-[#7A4A08]'))"
+                      th:text="${item.status == 'DIVERIFIKASI'} ? 'Verifikasi' :
+                               (${item.status == 'DITOLAK'} ? 'Ditolak' : (${item.status == 'DIREVISI'} ? 'Revisi' : 'Pending'))">
+                  Pending
+                </span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <a th:if="${canGudangDetail}"
+                 th:href="@{/gudang/verifikasi/{id}(id=${item.id})}"
+                 class="inline-flex items-center gap-2 rounded-xl bg-primary-container px-3 py-2 text-xs font-semibold text-on-primary-container">
+                <span class="material-symbols-outlined text-[16px]">visibility</span>
+                Detail
+              </a>
+
+               <a th:if="${perm.can('GUDANG_SUBMIT_REVISION') and item.status == 'DIVERIFIKASI'}"
+                   th:href="@{/gudang/update/{id}(id=${item.id})}"
+                 class="inline-flex items-center gap-2 rounded-xl bg-purple-50 px-3 py-2 text-xs font-semibold text-purple-600">
+                <span class="material-symbols-outlined text-[16px]">edit_note</span>
+                Ajukan Revisi
+              </a>
+
+              <a th:if="${perm.can('GUDANG_EDIT') and (item.status == 'PENDING' or item.status == 'DITOLAK' or item.status == 'DIREVISI')}"
+                 th:href="@{/gudang/update/{id}(id=${item.id})}"
+                 class="inline-flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-600">
+                <span class="material-symbols-outlined text-[16px]">edit</span>
+                Edit
+              </a>
+
+              <button th:if="${perm.can('GUDANG_DELETE') and (item.status == 'PENDING' or item.status == 'DITOLAK')}"
+                      type="button"
+                      th:data-id="${item.id}"
+                      th:data-batch="${item.noBatch}"
+                      onclick="showDeleteModal(this)"
+                      class="inline-flex items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-500">
+                <span class="material-symbols-outlined text-[16px]">delete</span>
+                Hapus
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Pagination -->
+      <div class="px-4 lg:px-6 py-4 bg-white border-t border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <p class="text-xs text-slate-500">
+          Menampilkan
+          <span class="font-semibold" th:text="${data.number * data.size + 1}">1</span>
+          -
+          <span class="font-semibold" th:text="${data.number * data.size + data.numberOfElements}">10</span>
+          dari
+          <span class="font-semibold" th:text="${data.totalElements}">0</span>
+          entri
+        </p>
+
+        <div class="flex items-center gap-2"
+             th:if="${totalPages > 1}"
+             th:with="startPage=${totalPages <= 5 ? 0 : (currentPage <= 2 ? 0 : (currentPage >= totalPages - 3 ? totalPages - 5 : currentPage - 2))},
+                      endPage=${totalPages <= 5 ? totalPages - 1 : (currentPage <= 2 ? 4 : (currentPage >= totalPages - 3 ? totalPages - 1 : currentPage + 2))}">
+          <a th:if="${currentPage > 0}"
+             th:href="@{/gudang(page=${currentPage-1},size=${pageSize},keyword=${keyword},status=${status},bulan=${bulan},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}"
+             class="px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm text-slate-500 hover:bg-slate-50">
+            &lt;
+          </a>
+
+          <a th:if="${startPage > 0}"
+             th:href="@{/gudang(page=0,size=${pageSize},keyword=${keyword},status=${status},bulan=${bulan},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}"
+             class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-600 hover:bg-slate-50">
+            1
+          </a>
+          <span th:if="${startPage > 1}"
+                class="inline-flex h-9 min-w-9 items-center justify-center px-2 text-sm font-semibold text-slate-400">...</span>
+
+          <span th:each="i : ${#numbers.sequence(startPage, endPage)}">
+            <a th:href="@{/gudang(page=${i},size=${pageSize},keyword=${keyword},status=${status},bulan=${bulan},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}"
+               th:text="${i+1}"
+               th:classappend="${i == currentPage} ? 'bg-primary text-white border-primary' : 'bg-white text-slate-600 border-slate-200'"
+               class="inline-flex h-9 w-9 items-center justify-center rounded-lg border text-sm font-semibold hover:bg-slate-50">
+              1
+            </a>
+          </span>
+
+          <span th:if="${endPage < totalPages - 2}"
+                class="inline-flex h-9 min-w-9 items-center justify-center px-2 text-sm font-semibold text-slate-400">...</span>
+          <a th:if="${endPage < totalPages - 1}"
+             th:href="@{/gudang(page=${totalPages-1},size=${pageSize},keyword=${keyword},status=${status},bulan=${bulan},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}"
+             class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-600 hover:bg-slate-50">
+            <span th:text="${totalPages}">1</span>
+          </a>
+
+          <a th:if="${currentPage < totalPages-1}"
+             th:href="@{/gudang(page=${currentPage+1},size=${pageSize},keyword=${keyword},status=${status},bulan=${bulan},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}"
+             class="px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm text-slate-500 hover:bg-slate-50">
+            &gt;
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div th:if="${!canGudangList and canGudangStockOverview}" class="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center shadow-sm">
+      <span class="material-symbols-outlined text-4xl text-slate-300">visibility</span>
+      <p class="mt-3 text-base font-semibold text-slate-700">Akses Anda hanya untuk melihat kondisi stok gudang.</p>
+      <p class="mt-1 text-sm text-slate-500">Daftar stok masuk dan aksi operasional gudang tidak ditampilkan pada role ini.</p>
+    </div>
+
+    <!-- Activity Placeholder
+    <div class="mt-8 bg-slate-100 border border-slate-200 rounded-2xl p-6">
+      <div class="flex items-center gap-2 mb-5">
+        <span class="material-symbols-outlined text-primary text-[20px]">history</span>
+        <h3 class="text-xl font-bold text-slate-800">Aktivitas Terbaru</h3>
+      </div>
+
+      <div class="space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-1 self-stretch rounded-full bg-amber-brand"></div>
+          <div>
+            <p class="text-base font-semibold text-slate-800">Log aktivitas gudang akan tampil di sini</p>
+            <p class="text-sm text-slate-500">Nantinya bisa diisi dari LogAktivitasService.</p>
+          </div>
+        </div>
+
+        <div class="flex items-start gap-3">
+          <div class="w-1 self-stretch rounded-full bg-red-400"></div>
+          <div>
+            <p class="text-base font-semibold text-slate-800">Bisa ditambahkan riwayat verifikasi dan penolakan</p>
+            <p class="text-sm text-slate-500">Supaya makin dekat dengan desain target.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    -->
+  </div>
+
+  <!-- Delete Modal -->
+  <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="closeDeleteModal()"></div>
+    <div class="relative bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full">
+      <h3 class="font-bold text-lg mb-2">Hapus Stok Masuk?</h3>
+      <p class="text-sm text-slate-500 mb-5">
+        Batch <strong id="deleteBatch" class="text-red-500"></strong> akan dihapus.
+      </p>
+      <div class="flex gap-3 justify-end">
+        <button onclick="closeDeleteModal()" class="px-4 py-2 border border-slate-200 rounded-xl text-sm font-semibold text-slate-600">
+          Batal
+        </button>
+        <form id="deleteForm" method="post">
+          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+          <button type="submit" class="px-4 py-2 bg-red-500 text-white rounded-xl text-sm font-semibold hover:bg-red-600">
+            Hapus
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</th:block>
+
+<th:block th:fragment="extraScript">
+  <script>
+    function toggleDetail(id, btn) {
+      const row = document.getElementById(id);
+      if (!row) return;
+
+      row.classList.toggle('hidden');
+
+      const icon = btn.querySelector('.material-symbols-outlined');
+      if (icon) {
+        icon.textContent = row.classList.contains('hidden') ? 'chevron_right' : 'expand_more';
+      }
+    }
+
+    function showDeleteModal(btn) {
+      document.getElementById('deleteBatch').textContent = btn.dataset.batch;
+      document.getElementById('deleteForm').action = '/gudang/hapus/' + btn.dataset.id;
+      document.getElementById('deleteModal').classList.remove('hidden');
+      document.getElementById('deleteModal').classList.add('flex');
+    }
+
+    function closeDeleteModal() {
+      document.getElementById('deleteModal').classList.add('hidden');
+      document.getElementById('deleteModal').classList.remove('flex');
+    }
+
+    function setupGudangFilters() {
+      document.querySelectorAll('.gudang-filter-form').forEach((form) => {
+        let keywordTimer = null;
+
+        form.querySelectorAll('[data-auto-submit="change"]').forEach((field) => {
+          field.addEventListener('change', () => {
+            if (field.name === 'bulan') {
+              const fromInput = form.querySelector('[data-range-hidden="from"]');
+              const toInput = form.querySelector('[data-range-hidden="to"]');
+              const rangeDisplay = form.querySelector('[data-date-range-picker]');
+              if (fromInput) fromInput.value = '';
+              if (toInput) toInput.value = '';
+              if (rangeDisplay) rangeDisplay.value = '';
+            }
+            form.submit();
+          });
+        });
+
+        form.querySelectorAll('[data-auto-submit="keyword"]').forEach((field) => {
+          field.addEventListener('input', () => {
+            clearTimeout(keywordTimer);
+            keywordTimer = setTimeout(() => form.submit(), 500);
+          });
+        });
+      });
+    }
+
+    function setupGudangDateRangePicker() {
+      const cssId = 'flatpickr-css';
+      if (!document.getElementById(cssId)) {
+        const css = document.createElement('link');
+        css.id = cssId;
+        css.rel = 'stylesheet';
+        css.href = 'https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css';
+        document.head.appendChild(css);
+      }
+
+      const loadScript = () => new Promise((resolve, reject) => {
+        if (window.flatpickr) {
+          resolve();
+          return;
+        }
+
+        const existing = document.getElementById('flatpickr-js');
+        if (existing) {
+          existing.addEventListener('load', resolve, { once: true });
+          existing.addEventListener('error', reject, { once: true });
+          return;
+        }
+
+        const script = document.createElement('script');
+        script.id = 'flatpickr-js';
+        script.src = 'https://cdn.jsdelivr.net/npm/flatpickr';
+        script.onload = resolve;
+        script.onerror = reject;
+        document.body.appendChild(script);
+      });
+
+      loadScript().then(() => {
+        document.querySelectorAll('.gudang-filter-form').forEach((form) => {
+          const rangeInput = form.querySelector('[data-date-range-picker]');
+          const fromInput = form.querySelector('[data-range-hidden="from"]');
+          const toInput = form.querySelector('[data-range-hidden="to"]');
+          if (!rangeInput || !fromInput || !toInput || rangeInput.dataset.fpInit === 'true') {
+            return;
+          }
+
+          flatpickr(rangeInput, {
+            mode: 'range',
+            dateFormat: 'Y-m-d',
+            defaultDate: [fromInput.value, toInput.value].filter(Boolean),
+            onClose: (selectedDates, dateStr) => {
+              const [fromDate, toDate] = selectedDates;
+              fromInput.value = fromDate ? flatpickr.formatDate(fromDate, 'Y-m-d') : '';
+              toInput.value = toDate ? flatpickr.formatDate(toDate, 'Y-m-d') : '';
+              rangeInput.value = dateStr || '';
+
+              if (fromDate && toDate) {
+                form.submit();
+              }
+            }
+          });
+
+          rangeInput.dataset.fpInit = 'true';
+        });
+      }).catch(() => {
+        document.querySelectorAll('[data-date-range-picker]').forEach((input) => {
+          input.placeholder = 'Format: YYYY-MM-DD - YYYY-MM-DD';
+        });
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      setupGudangFilters();
+      setupGudangDateRangePicker();
+    });
+  </script>
+</th:block>
+
+</body>
+</html>

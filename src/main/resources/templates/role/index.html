@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(breadcrumb=~{::breadcrumb}, content=~{::content}, extraScript=~{::extraScript})}">
+<head><title>Role</title></head>
+<body>
+
+<th:block th:fragment="breadcrumb">
+  <span class="text-slate-400">Pengaturan</span>
+  <span class="text-slate-400 mx-1">›</span>
+  <span class="text-on-surface font-medium">Role</span>
+</th:block>
+
+<th:block th:fragment="content">
+<div class="p-4 lg:p-10 max-w-6xl mx-auto">
+  <div class="mb-6 lg:mb-10 flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
+    <div>
+      <h2 class="text-2xl lg:text-[2.25rem] font-extrabold text-on-surface leading-tight">Role & Hak Akses</h2>
+      <p class="text-on-surface-variant mt-1 text-sm">Atur role pengguna dan tentukan action mana saja yang boleh diakses.</p>
+    </div>
+    <a th:if="${perm.can('ROLE_CREATE')}"
+       th:href="@{/pengaturan/role/tambah}"
+       class="flex items-center justify-center gap-2 bg-primary text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-primary-dim transition-all shadow-lg shadow-primary/10 active:scale-95 w-full sm:w-auto">
+      <span class="material-symbols-outlined text-[18px]">add</span>
+      <span>Tambah Role</span>
+    </a>
+  </div>
+
+  <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-100">
+    <div class="px-4 lg:px-8 py-4 border-b border-slate-100">
+      <form th:action="@{/pengaturan/role}" method="get" class="flex gap-2 max-w-sm">
+        <div class="relative flex-1">
+          <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">search</span>
+          <input type="text" name="keyword" th:value="${keyword}" placeholder="Cari kode atau nama role..."
+                 class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-primary bg-slate-50"/>
+        </div>
+        <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-dim">Cari</button>
+        <a th:if="${keyword != null && !keyword.isEmpty()}" th:href="@{/pengaturan/role}"
+           class="px-3 py-2 border border-slate-200 rounded-lg text-sm text-slate-500 hover:bg-slate-50">✕</a>
+      </form>
+    </div>
+
+    <div class="hidden md:block">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-surface-container-low">
+            <th class="px-8 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Kode</th>
+            <th class="px-8 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Nama Role</th>
+            <th class="px-8 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Deskripsi</th>
+            <th class="px-8 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant">Akses</th>
+            <th class="px-8 py-4 text-[0.6875rem] font-bold uppercase tracking-[0.05rem] text-on-surface-variant text-right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:if="${data.isEmpty()}">
+            <td colspan="5" class="px-8 py-16 text-center text-on-surface-variant">
+              <span class="material-symbols-outlined text-4xl block mb-3 opacity-30">shield_lock</span>
+              <p class="text-sm">Belum ada data role</p>
+            </td>
+          </tr>
+          <tr th:each="item : ${data.content}" class="hover:bg-surface-container-low/40 border-t border-slate-50 transition-colors">
+            <td class="px-8 py-5">
+              <div class="flex items-center gap-2">
+                <span class="bg-primary-container text-on-primary-container px-3 py-1 rounded-md text-xs font-bold tracking-wider" th:text="${item.kodeRole}">ADMIN</span>
+                <span th:if="${item.builtIn}" class="text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Default</span>
+              </div>
+            </td>
+            <td class="px-8 py-5 text-sm font-semibold text-on-surface" th:text="${item.namaRole}">Admin</td>
+            <td class="px-8 py-5 text-sm text-on-surface-variant" th:text="${item.deskripsi != null and !#strings.isEmpty(item.deskripsi) ? item.deskripsi : '-'}">Deskripsi</td>
+            <td class="px-8 py-5">
+              <span class="inline-flex items-center px-3 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-bold"
+                    th:text="${#lists.size(item.permissions)} + ' permission'">0 permission</span>
+            </td>
+            <td class="px-8 py-5">
+              <div class="flex justify-end gap-2">
+                <a th:if="${perm.can('ROLE_EDIT')}"
+                   th:href="@{/pengaturan/role/update/{id}(id=${item.id})}"
+                   class="flex items-center gap-1 px-3 py-1.5 text-primary hover:bg-primary/10 rounded-lg text-xs font-semibold transition-all">
+                  <span class="material-symbols-outlined text-[16px]">edit_square</span> Edit
+                </a>
+                <button th:if="${perm.can('ROLE_DELETE')}" type="button"
+                        th:data-id="${item.id}" th:data-kode="${item.kodeRole}" th:data-nama="${item.namaRole}"
+                        onclick="showDeleteRoleModal(this)"
+                        class="flex items-center gap-1 px-3 py-1.5 text-error hover:bg-error/10 rounded-lg text-xs font-semibold transition-all">
+                  <span class="material-symbols-outlined text-[16px]">delete</span> Hapus
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="md:hidden divide-y divide-slate-50">
+      <div th:if="${data.isEmpty()}" class="py-16 text-center text-on-surface-variant">
+        <span class="material-symbols-outlined text-4xl block mb-3 opacity-30">shield_lock</span>
+        <p class="text-sm">Belum ada data role</p>
+      </div>
+      <div th:each="item : ${data.content}" class="p-4 space-y-3">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="bg-primary-container text-on-primary-container px-2 py-0.5 rounded text-xs font-bold" th:text="${item.kodeRole}">ADMIN</span>
+              <span th:if="${item.builtIn}" class="text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Default</span>
+            </div>
+            <p class="text-sm font-semibold text-on-surface mt-2" th:text="${item.namaRole}">Admin</p>
+            <p class="text-xs text-on-surface-variant mt-1" th:text="${item.deskripsi != null and !#strings.isEmpty(item.deskripsi) ? item.deskripsi : '-'}">Deskripsi</p>
+            <p class="text-[11px] text-slate-500 mt-2" th:text="${#lists.size(item.permissions)} + ' permission'">0 permission</p>
+          </div>
+          <div class="flex gap-1.5 flex-shrink-0">
+            <a th:if="${perm.can('ROLE_EDIT')}" th:href="@{/pengaturan/role/update/{id}(id=${item.id})}" class="p-2 text-primary hover:bg-primary/10 rounded-lg transition-all">
+              <span class="material-symbols-outlined text-[18px]">edit_square</span>
+            </a>
+            <button th:if="${perm.can('ROLE_DELETE')}" type="button"
+                    th:data-id="${item.id}" th:data-kode="${item.kodeRole}" th:data-nama="${item.namaRole}"
+                    onclick="showDeleteRoleModal(this)"
+                    class="p-2 text-error hover:bg-error/10 rounded-lg transition-all">
+              <span class="material-symbols-outlined text-[18px]">delete</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="px-4 lg:px-8 py-4 bg-surface-container-low/30 flex justify-between items-center border-t border-slate-100">
+      <p class="text-[10px] text-on-surface-variant/60 font-medium uppercase">Total: <span th:text="${data.totalElements}"></span></p>
+      <div class="flex gap-1"
+           th:if="${totalPages > 1}"
+           th:with="startPage=${totalPages <= 5 ? 0 : (currentPage <= 2 ? 0 : (currentPage >= totalPages - 3 ? totalPages - 5 : currentPage - 2))},
+                    endPage=${totalPages <= 5 ? totalPages - 1 : (currentPage <= 2 ? 4 : (currentPage >= totalPages - 3 ? totalPages - 1 : currentPage + 2))}">
+        <a th:if="${currentPage > 0}"
+           th:href="@{/pengaturan/role(page=${currentPage-1},keyword=${keyword})}"
+           class="h-8 w-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-on-surface-variant hover:bg-slate-50">
+          <span class="material-symbols-outlined text-sm">chevron_left</span>
+        </a>
+        <a th:if="${startPage > 0}"
+           th:href="@{/pengaturan/role(page=0,keyword=${keyword})}"
+           class="h-8 w-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-on-surface-variant hover:bg-slate-50 text-xs font-bold transition-colors">1</a>
+        <span th:if="${startPage > 1}" class="h-8 min-w-8 px-2 flex items-center justify-center text-xs font-bold text-slate-400">...</span>
+        <span th:each="i : ${#numbers.sequence(startPage, endPage)}">
+          <a th:href="@{/pengaturan/role(page=${i},keyword=${keyword})}" th:text="${i + 1}"
+             th:classappend="${i == currentPage} ? 'bg-primary text-white' : 'bg-white border border-slate-200 text-on-surface-variant hover:bg-slate-50'"
+              class="h-8 w-8 flex items-center justify-center rounded-lg text-xs font-bold transition-colors"></a>
+        </span>
+        <span th:if="${endPage < totalPages - 2}" class="h-8 min-w-8 px-2 flex items-center justify-center text-xs font-bold text-slate-400">...</span>
+        <a th:if="${endPage < totalPages - 1}"
+           th:href="@{/pengaturan/role(page=${totalPages-1},keyword=${keyword})}"
+           class="h-8 w-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-on-surface-variant hover:bg-slate-50 text-xs font-bold transition-colors"><span th:text="${totalPages}">1</span></a>
+        <a th:if="${currentPage < totalPages - 1}"
+           th:href="@{/pengaturan/role(page=${currentPage+1},keyword=${keyword})}"
+           class="h-8 w-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-on-surface-variant hover:bg-slate-50">
+          <span class="material-symbols-outlined text-sm">chevron_right</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="deleteRoleModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+  <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="closeDeleteRoleModal()"></div>
+  <div class="relative bg-white rounded-2xl shadow-2xl p-6 lg:p-8 max-w-md w-full">
+    <div class="flex items-center gap-4 mb-5">
+      <div class="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center flex-shrink-0">
+        <span class="material-symbols-outlined text-error text-2xl">warning</span>
+      </div>
+      <div>
+        <h3 class="font-bold text-on-surface text-lg">Konfirmasi Hapus Role</h3>
+        <p class="text-on-surface-variant text-sm">Role yang masih dipakai pengguna tidak bisa dihapus.</p>
+      </div>
+    </div>
+    <div class="bg-red-50 border border-red-100 rounded-xl px-4 py-3 mb-5">
+      <p class="text-sm text-on-surface">Hapus role <strong id="deleteRoleKode" class="text-error"></strong> — <strong id="deleteRoleNama"></strong>?</p>
+    </div>
+    <div class="flex gap-3 justify-end">
+      <button onclick="closeDeleteRoleModal()" class="px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-slate-50">Batal</button>
+      <form id="deleteRoleForm" method="post">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+        <button type="submit" class="flex items-center gap-2 px-4 py-2.5 bg-error text-white rounded-xl text-sm font-semibold hover:opacity-90">
+          <span class="material-symbols-outlined text-[16px]">delete</span> Hapus
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+</th:block>
+
+<th:block th:fragment="extraScript">
+<script>
+function showDeleteRoleModal(btn) {
+  document.getElementById('deleteRoleKode').textContent = btn.dataset.kode;
+  document.getElementById('deleteRoleNama').textContent = btn.dataset.nama;
+  document.getElementById('deleteRoleForm').action = '/pengaturan/role/hapus/' + btn.dataset.id;
+  document.getElementById('deleteRoleModal').classList.remove('hidden');
+  document.getElementById('deleteRoleModal').classList.add('flex');
+}
+function closeDeleteRoleModal() {
+  document.getElementById('deleteRoleModal').classList.add('hidden');
+  document.getElementById('deleteRoleModal').classList.remove('flex');
+}
+</script>
+</th:block>
+</body>
+</html>

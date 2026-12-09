@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(breadcrumb=~{::breadcrumb}, content=~{::content}, extraScript=~{::extraScript})}">
+<head><title>Perjalanan</title></head>
+<body>
+<th:block th:fragment="breadcrumb"><span class="text-on-surface font-medium">Perjalanan</span></th:block>
+<th:block th:fragment="content">
+<div class="p-4 lg:p-8 max-w-7xl mx-auto">
+  <div class="mb-5 flex flex-col sm:flex-row sm:justify-between sm:items-end gap-3">
+    <div>
+      <h2 class="text-2xl lg:text-3xl font-extrabold text-on-surface">Perjalanan</h2>
+      <p class="text-on-surface-variant mt-1 text-sm">Kelola pengiriman dan verifikasi bon pengantaran.</p>
+    </div>
+    <a th:if="${perm.can('PERJALANAN_CREATE')}" th:href="@{/perjalanan/tambah}"
+       class="flex items-center justify-center gap-2 bg-primary text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-primary-dim transition-all shadow-lg shadow-primary/10 w-full sm:w-auto">
+      <span class="material-symbols-outlined text-[18px]">add</span><span>Tambah Perjalanan</span>
+    </a>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 lg:p-5 mb-5">
+    <form th:action="@{/perjalanan}" method="get" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 perjalanan-filter-form">
+      <input type="hidden" name="keyword" th:value="${keyword}"/>
+      <input type="hidden" name="status" th:value="${status}"/>
+      <input type="hidden" name="jumlahBon" th:value="${jumlahBon}"/>
+      <input type="hidden" name="size" th:value="${pageSize}"/>
+      <label class="block">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Periode Bulan</span>
+        <input type="month" name="bulan" th:value="${bulan}" data-auto-submit="change"
+               class="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm bg-white outline-none focus:border-primary"/>
+      </label>
+      <label class="block md:col-span-2">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Rentang Tanggal</span>
+        <div class="mt-2 relative">
+          <input type="hidden" name="tanggalDari" th:value="${tanggalDari}" data-range-hidden="from"/>
+          <input type="hidden" name="tanggalSampai" th:value="${tanggalSampai}" data-range-hidden="to"/>
+          <input type="text"
+                 th:value="${(tanggalDari != null and tanggalSampai != null) ? tanggalDari + ' - ' + tanggalSampai : ''}"
+                 data-date-range-picker
+                 placeholder="Rentang terpilih"
+                 class="w-full rounded-xl border border-slate-200 bg-white pl-11 pr-4 py-2.5 text-sm text-slate-600 outline-none focus:border-primary cursor-pointer"/>
+          <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px] pointer-events-none">calendar_month</span>
+        </div>
+      </label>
+      <div class="flex items-end">
+        <div class="w-full rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 text-sm text-slate-600">
+          Tanggal aktif:<br>
+          <span class="font-bold text-slate-800" th:text="${periodFilter.periodeLabel}">April 2026</span>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
+    <div class="bg-white border border-amber-100 rounded-2xl p-5 shadow-sm">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-amber-500">Butuh Verifikasi</div>
+          <div class="mt-2 text-3xl font-extrabold text-slate-800"
+               th:text="${statusSummary.butuhVerifikasi != null ? statusSummary.butuhVerifikasi : 0}">0</div>
+        </div>
+        <span class="material-symbols-outlined text-[24px] text-amber-500">pending_actions</span>
+      </div>
+      <div class="mt-2 text-xs text-slate-500">Periode aktif perjalanan.</div>
+    </div>
+
+    <div class="bg-white border border-blue-100 rounded-2xl p-5 shadow-sm">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-blue-500">Sudah Diverifikasi</div>
+          <div class="mt-2 text-3xl font-extrabold text-slate-800"
+               th:text="${statusSummary.sudahDiverifikasi != null ? statusSummary.sudahDiverifikasi : 0}">0</div>
+        </div>
+        <span class="material-symbols-outlined text-[24px] text-blue-500">verified</span>
+      </div>
+      <div class="mt-2 text-xs text-slate-500">Total perjalanan yang sudah lolos verifikasi.</div>
+    </div>
+
+    <div class="bg-white border border-cyan-100 rounded-2xl p-5 shadow-sm">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-cyan-600">Dalam Perjalanan</div>
+          <div class="mt-2 text-3xl font-extrabold text-slate-800"
+               th:text="${statusSummary.dalamPerjalanan != null ? statusSummary.dalamPerjalanan : 0}">0</div>
+        </div>
+        <span class="material-symbols-outlined text-[24px] text-cyan-600">local_shipping</span>
+      </div>
+      <div class="mt-2 text-xs text-slate-500">Perjalanan yang sudah diverifikasi tapi belum selesai.</div>
+    </div>
+
+    <div class="bg-white border border-teal-100 rounded-2xl p-5 shadow-sm">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-teal-600">Sudah Selesai</div>
+          <div class="mt-2 text-3xl font-extrabold text-slate-800"
+               th:text="${statusSummary.sudahSelesai != null ? statusSummary.sudahSelesai : 0}">0</div>
+        </div>
+        <span class="material-symbols-outlined text-[24px] text-teal-600">task_alt</span>
+      </div>
+      <div class="mt-2 text-xs text-slate-500">Perjalanan yang sudah dikonfirmasi selesai.</div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-100">
+    <div class="px-4 lg:px-6 py-4 border-b border-slate-100">
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <h3 class="text-xl font-bold text-slate-800">Daftar Perjalanan</h3>
+          <a th:if="${perm.can('PERJALANAN_EXPORT')}"
+             th:href="@{/perjalanan/export(keyword=${keyword},status=${status},jumlahBon=${jumlahBon},bulan=${bulan},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}"
+             class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 shadow-sm">
+            <span class="material-symbols-outlined text-[18px]">download</span>
+            Export Excel
+          </a>
+        </div>
+        <form th:action="@{/perjalanan}" method="get" class="w-full lg:max-w-3xl space-y-3 perjalanan-filter-form">
+          <input type="hidden" name="bulan" th:value="${bulan}"/>
+          <input type="hidden" name="size" th:value="${pageSize}"/>
+          <input type="hidden" name="tanggalDari" th:value="${tanggalDari}"/>
+          <input type="hidden" name="tanggalSampai" th:value="${tanggalSampai}"/>
+          <div class="flex flex-col lg:flex-row gap-3 lg:justify-end">
+            <div class="relative lg:flex-1 lg:max-w-sm">
+              <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">search</span>
+              <input type="text" name="keyword" th:value="${keyword}" placeholder="Cari no perjalanan / pengantaran..."
+                     class="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-primary bg-slate-50"/>
+            </div>
+            <select name="status" data-auto-submit="change"
+                    class="lg:w-[170px] px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-primary bg-white text-slate-600">
+              <option value="">Semua Status</option>
+              <option value="PENDING" th:selected="${status == 'PENDING'}">Pending</option>
+              <option value="DIREVISI" th:selected="${status == 'DIREVISI'}">Direvisi</option>
+              <option value="DIVERIFIKASI" th:selected="${status == 'DIVERIFIKASI'}">Diverifikasi</option>
+              <option value="SELESAI" th:selected="${status == 'SELESAI'}">Selesai</option>
+              <option value="DITOLAK" th:selected="${status == 'DITOLAK'}">Ditolak</option>
+            </select>
+            <input type="number" min="1" name="jumlahBon" th:value="${jumlahBon}"
+                   placeholder="Jumlah bon"
+                   class="lg:w-[150px] px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-primary bg-white text-slate-600"/>
+          </div>
+          <div class="flex gap-2 lg:justify-end">
+            <button type="submit" class="px-4 py-2.5 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary-dim">Filter</button>
+            <a th:href="@{/perjalanan}" class="px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-500 hover:bg-slate-50">Reset</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="hidden md:block overflow-x-auto">
+      <table class="w-full text-left border-collapse min-w-[760px]">
+        <thead>
+          <tr class="bg-surface-container-low">
+            <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">No Perjalanan</th>
+            <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Pengantaran Via</th>
+            <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Item Bon</th>
+            <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Total Unit</th>
+            <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Tgl Berangkat</th>
+            <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Status</th>
+            <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant text-right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:if="${data.isEmpty()}">
+            <td colspan="7" class="px-5 py-16 text-center text-on-surface-variant">
+              <span class="material-symbols-outlined text-4xl block mb-2 opacity-30">local_shipping</span>
+              <p class="text-sm">Belum ada perjalanan</p>
+            </td>
+          </tr>
+          <tr th:each="item : ${data.content}" class="hover:bg-slate-50 border-t border-slate-50">
+            <td class="px-5 py-4 text-xs font-mono font-bold text-primary" th:text="${item.noPerjalanan}"></td>
+            <td class="px-5 py-4 text-xs font-semibold" th:text="${item.modaTransportasi != null ? item.modaTransportasi : '-'}"></td>
+            <td class="px-5 py-4 text-sm text-center" th:text="${(item.totalBon != null ? item.totalBon : 0)} + ' bon'"></td>
+            <td class="px-5 py-4 text-sm font-semibold" th:text="${#numbers.formatInteger(item.totalUnit,0,'COMMA')} + ' unit'"></td>
+            <td class="px-5 py-4 text-xs text-on-surface-variant" th:text="${#temporals.format(item.tanggalBerangkat,'dd/MM/yy')}"></td>
+            <td class="px-5 py-4">
+              <th:block th:switch="${item.status}">
+                <span th:case="'SELESAI'" class="px-2 py-1 rounded-md text-[10px] font-bold bg-teal-50 text-teal-700">Selesai</span>
+                <span th:case="'DITOLAK'" class="px-2 py-1 rounded-md text-[10px] font-bold bg-red-50 text-red-600">Ditolak</span>
+                <span th:case="'DIREVISI'" class="px-2 py-1 rounded-md text-[10px] font-bold bg-orange-50 text-orange-600">Direvisi</span>
+                <span th:case="'DIVERIFIKASI'" class="px-2 py-1 rounded-md text-[10px] font-bold bg-blue-50 text-blue-600">Diverifikasi</span>
+                <span th:case="*" class="px-2 py-1 rounded-md text-[10px] font-bold bg-amber-50 text-amber-600">Pending</span>
+              </th:block>
+            </td>
+            <td class="px-5 py-4">
+              <div class="flex justify-end gap-1">
+                <a th:href="@{/perjalanan/detail/{id}(id=${item.id})}"
+                   class="flex items-center gap-1 px-2.5 py-1.5 text-slate-600 hover:bg-slate-100 rounded-lg text-xs font-semibold">
+                  <span class="material-symbols-outlined text-[15px]">visibility</span> Detail
+                </a>
+                <a th:if="${perm.can('PERJALANAN_EDIT') && (item.status=='PENDING' or item.status=='DIREVISI')}"
+                   th:href="@{/perjalanan/update/{id}(id=${item.id})}"
+                   class="flex items-center gap-1 px-2.5 py-1.5 text-primary hover:bg-primary/10 rounded-lg text-xs font-semibold">
+                  <span class="material-symbols-outlined text-[15px]">edit_square</span> Edit
+                </a>
+                <button th:if="${perm.can('PERJALANAN_DELETE') && (item.status=='PENDING' or item.status=='DIREVISI')}"
+                        type="button" th:data-id="${item.id}" th:data-no="${item.noPerjalanan}"
+                        onclick="showDeleteModal(this)"
+                        class="flex items-center gap-1 px-2.5 py-1.5 text-error hover:bg-error/10 rounded-lg text-xs font-semibold">
+                  <span class="material-symbols-outlined text-[15px]">delete</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="md:hidden divide-y divide-slate-50">
+      <div th:if="${data.isEmpty()}" class="py-16 text-center text-on-surface-variant">
+        <span class="material-symbols-outlined text-3xl block mb-2 opacity-30">local_shipping</span>
+        <p class="text-sm">Belum ada perjalanan</p>
+      </div>
+      <div th:each="item : ${data.content}" class="p-4">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-xs font-mono font-bold text-primary" th:text="${item.noPerjalanan}"></p>
+            <p class="text-xs text-on-surface-variant mt-0.5" th:text="${item.modaTransportasi != null ? item.modaTransportasi : '-'}"></p>
+            <div class="flex items-center gap-2 mt-1">
+              <span class="text-xs font-semibold text-slate-600" th:text="${(item.totalBon != null ? item.totalBon : 0) + ' bon | ' + item.totalUnit + ' unit'}"></span>
+              <th:block th:switch="${item.status}">
+                <span th:case="'SELESAI'" class="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-50 text-teal-700">Selesai</span>
+                <span th:case="'DITOLAK'" class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-50 text-red-600">Ditolak</span>
+                <span th:case="'DIREVISI'" class="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-50 text-orange-600">Direvisi</span>
+                <span th:case="'DIVERIFIKASI'" class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-600">Diverifikasi</span>
+                <span th:case="*" class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-600">Pending</span>
+              </th:block>
+            </div>
+          </div>
+          <div class="flex flex-col gap-1 flex-shrink-0">
+            <a th:href="@{/perjalanan/detail/{id}(id=${item.id})}" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg"><span class="material-symbols-outlined text-[18px]">visibility</span></a>
+            <a th:if="${perm.can('PERJALANAN_EDIT') && (item.status=='PENDING' or item.status=='DIREVISI')}" th:href="@{/perjalanan/update/{id}(id=${item.id})}" class="p-2 text-primary hover:bg-primary/10 rounded-lg"><span class="material-symbols-outlined text-[18px]">edit_square</span></a>
+            <button th:if="${perm.can('PERJALANAN_DELETE') && (item.status=='PENDING' or item.status=='DIREVISI')}" type="button" th:data-id="${item.id}" th:data-no="${item.noPerjalanan}" onclick="showDeleteModal(this)" class="p-2 text-error hover:bg-error/10 rounded-lg"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="px-4 lg:px-6 py-3 bg-surface-container-low/30 flex justify-between items-center border-t border-slate-100">
+      <p class="text-[10px] text-on-surface-variant/60 uppercase">
+        Menampilkan
+        <span th:text="${data.totalElements > 0 ? (data.number * data.size) + 1 : 0}">0</span>
+        -
+        <span th:text="${data.totalElements > 0 ? (data.number * data.size) + data.numberOfElements : 0}">0</span>
+        dari <span th:text="${data.totalElements}">0</span>
+      </p>
+      <div class="flex gap-1"
+           th:if="${totalPages > 1}"
+           th:with="startPage=${totalPages <= 5 ? 0 : (currentPage <= 2 ? 0 : (currentPage >= totalPages - 3 ? totalPages - 5 : currentPage - 2))},
+                    endPage=${totalPages <= 5 ? totalPages - 1 : (currentPage <= 2 ? 4 : (currentPage >= totalPages - 3 ? totalPages - 1 : currentPage + 2))}">
+        <a th:if="${currentPage > 0}" th:href="@{/perjalanan(page=${currentPage-1},size=${pageSize},keyword=${keyword},status=${status},jumlahBon=${jumlahBon},bulan=${bulan},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}" class="h-8 w-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-on-surface-variant"><span class="material-symbols-outlined text-sm">chevron_left</span></a>
+        <a th:if="${startPage > 0}" th:href="@{/perjalanan(page=0,size=${pageSize},keyword=${keyword},status=${status},jumlahBon=${jumlahBon},bulan=${bulan},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}" class="h-8 w-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-on-surface-variant text-xs font-bold">1</a>
+        <span th:if="${startPage > 1}" class="h-8 min-w-8 px-2 flex items-center justify-center text-xs font-bold text-slate-400">...</span>
+        <span th:each="i : ${#numbers.sequence(startPage,endPage)}"><a th:href="@{/perjalanan(page=${i},size=${pageSize},keyword=${keyword},status=${status},jumlahBon=${jumlahBon},bulan=${bulan},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}" th:text="${i+1}" th:classappend="${i==currentPage}?'bg-primary text-white':'bg-white border border-slate-200 text-on-surface-variant'" class="h-8 w-8 flex items-center justify-center rounded-lg text-xs font-bold"></a></span>
+        <span th:if="${endPage < totalPages - 2}" class="h-8 min-w-8 px-2 flex items-center justify-center text-xs font-bold text-slate-400">...</span>
+        <a th:if="${endPage < totalPages - 1}" th:href="@{/perjalanan(page=${totalPages-1},size=${pageSize},keyword=${keyword},status=${status},jumlahBon=${jumlahBon},bulan=${bulan},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}" class="h-8 w-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-on-surface-variant text-xs font-bold"><span th:text="${totalPages}">1</span></a>
+        <a th:if="${currentPage < totalPages-1}" th:href="@{/perjalanan(page=${currentPage+1},size=${pageSize},keyword=${keyword},status=${status},jumlahBon=${jumlahBon},bulan=${bulan},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}" class="h-8 w-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-on-surface-variant"><span class="material-symbols-outlined text-sm">chevron_right</span></a>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+  <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="closeDeleteModal()"></div>
+  <div class="relative bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full">
+    <h3 class="font-bold text-lg mb-2">Hapus Perjalanan?</h3>
+    <p class="text-sm text-on-surface-variant mb-5">Perjalanan <strong id="deleteNo" class="text-error"></strong> akan dihapus.</p>
+    <div class="flex gap-3 justify-end">
+      <button onclick="closeDeleteModal()" class="px-4 py-2 border border-slate-200 rounded-xl text-sm font-semibold text-on-surface-variant">Batal</button>
+      <form id="deleteForm" method="post"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+        <button type="submit" class="px-4 py-2 bg-error text-white rounded-xl text-sm font-semibold">Hapus</button>
+      </form>
+    </div>
+  </div>
+</div>
+</th:block>
+<th:block th:fragment="extraScript">
+<script>
+function showDeleteModal(btn){document.getElementById('deleteNo').textContent=btn.dataset.no;document.getElementById('deleteForm').action='/perjalanan/hapus/'+btn.dataset.id;document.getElementById('deleteModal').classList.remove('hidden');document.getElementById('deleteModal').classList.add('flex');}
+function closeDeleteModal(){document.getElementById('deleteModal').classList.add('hidden');document.getElementById('deleteModal').classList.remove('flex');}
+function setupPerjalananDateRangePicker(){
+  const cssId='flatpickr-css-perjalanan';
+  if(!document.getElementById(cssId)){
+    const css=document.createElement('link');
+    css.id=cssId;
+    css.rel='stylesheet';
+    css.href='https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css';
+    document.head.appendChild(css);
+  }
+
+  const loadScript=()=>new Promise((resolve,reject)=>{
+    if(window.flatpickr){resolve();return;}
+    const existing=document.getElementById('flatpickr-js-perjalanan');
+    if(existing){
+      existing.addEventListener('load',resolve,{once:true});
+      existing.addEventListener('error',reject,{once:true});
+      return;
+    }
+    const script=document.createElement('script');
+    script.id='flatpickr-js-perjalanan';
+    script.src='https://cdn.jsdelivr.net/npm/flatpickr';
+    script.onload=resolve;
+    script.onerror=reject;
+    document.body.appendChild(script);
+  });
+
+  loadScript().then(()=>{
+    document.querySelectorAll('.perjalanan-filter-form').forEach((form)=>{
+      const rangeInput=form.querySelector('[data-date-range-picker]');
+      const fromInput=form.querySelector('[data-range-hidden="from"]');
+      const toInput=form.querySelector('[data-range-hidden="to"]');
+      if(!rangeInput || !fromInput || !toInput || rangeInput.dataset.fpInit==='true'){
+        return;
+      }
+      flatpickr(rangeInput,{
+        mode:'range',
+        dateFormat:'Y-m-d',
+        defaultDate:[fromInput.value,toInput.value].filter(Boolean),
+        onClose:(selectedDates,dateStr)=>{
+          const [fromDate,toDate]=selectedDates;
+          fromInput.value=fromDate?flatpickr.formatDate(fromDate,'Y-m-d'):'';
+          toInput.value=toDate?flatpickr.formatDate(toDate,'Y-m-d'):'';
+          rangeInput.value=dateStr||'';
+          if(fromDate&&toDate){form.submit();}
+        }
+      });
+      rangeInput.dataset.fpInit='true';
+    });
+  }).catch(()=>{
+    document.querySelectorAll('[data-date-range-picker]').forEach((input)=>{
+      input.placeholder='Format: YYYY-MM-DD - YYYY-MM-DD';
+    });
+  });
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  document.querySelectorAll('.perjalanan-filter-form [data-auto-submit="change"]').forEach((field)=>{
+    field.addEventListener('change',()=>{
+      const form=field.closest('form');
+      if(field.name==='bulan' && form){
+        const fromInput=form.querySelector('[data-range-hidden="from"]');
+        const toInput=form.querySelector('[data-range-hidden="to"]');
+        const rangeDisplay=form.querySelector('[data-date-range-picker]');
+        if(fromInput) fromInput.value='';
+        if(toInput) toInput.value='';
+        if(rangeDisplay) rangeDisplay.value='';
+      }
+      if(form){form.submit();}
+    });
+  });
+  setupPerjalananDateRangePicker();
+});
+</script>
+</th:block>
+</body>
+</html>

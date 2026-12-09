@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-labelledby="title desc">
+  <title id="title">Accounting Software Template</title>
+  <desc id="desc">Template aplikasi akuntansi dan operasional berbasis Spring Boot, MongoDB, Thymeleaf, dan Tailwind CSS. Sudah dipakai di 7 proyek nyata.</desc>
+
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#E8DFCE" stroke-width="1" opacity="0.55"/>
+    </pattern>
+    <radialGradient id="glow" cx="0.78" cy="0.35" r="0.55">
+      <stop offset="0" stop-color="#E8A33D" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#E8A33D" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E8A33D"/>
+      <stop offset="1" stop-color="#F0C77E"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="420" fill="#F7F1E6"/>
+  <rect width="1280" height="420" fill="url(#grid)"/>
+  <rect width="1280" height="420" fill="url(#glow)"/>
+
+  <!-- Logo mark -->
+  <rect x="72" y="54" width="46" height="46" rx="12" fill="#4A2F1B"/>
+  <rect x="84" y="63" width="22" height="28" rx="3" fill="#FFF9EE"/>
+  <rect x="84" y="63" width="4.5" height="28" rx="2.2" fill="#E8A33D"/>
+  <rect x="92" y="71" width="10" height="2.6" rx="1.3" fill="#E8A33D"/>
+  <rect x="92" y="77" width="7" height="2.2" rx="1.1" fill="#D9CBB4"/>
+  <rect x="92" y="82" width="9" height="2.2" rx="1.1" fill="#D9CBB4"/>
+
+  <text x="132" y="72" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="3.2" fill="#8A5A0B">OPEN SOURCE TEMPLATE</text>
+  <text x="132" y="92" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="500" letter-spacing="0.4" fill="#6B5744">Server-rendered · siap dikustomisasi</text>
+
+  <!-- Headline -->
+  <text x="70" y="186" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="66" font-weight="800" letter-spacing="-2" fill="#2B1D14">Accounting</text>
+  <text x="70" y="254" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="66" font-weight="800" letter-spacing="-2" fill="#2B1D14">Software <tspan fill="#8A5A0B">Template</tspan></text>
+  <text x="72" y="292" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="18.5" font-weight="500" fill="#6B5744">Stok · Bon · Perjalanan · Tagihan · Laporan Keuangan</text>
+
+  <!-- Stack pills -->
+  <g font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">
+    <rect x="72" y="316" width="146" height="34" rx="17" fill="#FFFDF9" stroke="#D9CBB4"/>
+    <text x="89" y="338" fill="#4A3A2A">Spring Boot 3.4</text>
+
+    <rect x="228" y="316" width="106" height="34" rx="17" fill="#FFFDF9" stroke="#D9CBB4"/>
+    <text x="245" y="338" fill="#4A3A2A">MongoDB</text>
+
+    <rect x="344" y="316" width="116" height="34" rx="17" fill="#FFFDF9" stroke="#D9CBB4"/>
+    <text x="361" y="338" fill="#4A3A2A">Thymeleaf</text>
+
+    <rect x="470" y="316" width="130" height="34" rx="17" fill="#FFFDF9" stroke="#D9CBB4"/>
+    <text x="487" y="338" fill="#4A3A2A">Tailwind CSS</text>
+  </g>
+
+  <circle cx="78" cy="382" r="5" fill="#E8A33D"/>
+  <text x="92" y="387" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#8A5A0B">Sudah dipakai di 7 proyek nyata dari berbagai jenis usaha</text>
+
+  <!-- App mockup -->
+  <rect x="808" y="74" width="402" height="286" rx="18" fill="#2B1D14" opacity="0.08"/>
+  <rect x="798" y="64" width="402" height="286" rx="16" fill="#FFFDF9" stroke="#E7DCC9"/>
+
+  <!-- Sidebar -->
+  <path d="M798 80 a16 16 0 0 1 16 -16 h70 v286 h-70 a16 16 0 0 1 -16 -16 z" fill="#4A2F1B"/>
+  <rect x="824" y="84" width="20" height="20" rx="5" fill="#E8A33D"/>
+  <rect x="830" y="89" width="8" height="10" rx="1.5" fill="#4A2F1B"/>
+  <g fill="#F6E3C4" opacity="0.22">
+    <rect x="816" y="124" width="56" height="8" rx="4"/>
+    <rect x="816" y="148" width="44" height="8" rx="4"/>
+    <rect x="816" y="172" width="50" height="8" rx="4"/>
+    <rect x="816" y="196" width="38" height="8" rx="4"/>
+    <rect x="816" y="220" width="52" height="8" rx="4"/>
+  </g>
+  <rect x="816" y="124" width="56" height="8" rx="4" fill="#E8A33D"/>
+
+  <!-- Topbar -->
+  <rect x="902" y="84" width="98" height="10" rx="5" fill="#3A2C1E" opacity="0.75"/>
+  <circle cx="1170" cy="92" r="10" fill="#E8A33D"/>
+  <circle cx="1170" cy="89" r="3.4" fill="#FFF9EE"/>
+  <path d="M1163 99 a7 7 0 0 1 14 0" fill="#FFF9EE"/>
+
+  <!-- Stat cards -->
+  <g>
+    <rect x="902" y="112" width="86" height="62" rx="8" fill="#FBF6EC" stroke="#EAE0D0"/>
+    <rect x="914" y="124" width="34" height="6" rx="3" fill="#D9CBB4"/>
+    <text x="914" y="158" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="20" font-weight="800" fill="#3A2C1E">Rp</text>
+    <rect x="938" y="144" width="30" height="14" rx="3" fill="#E8A33D" opacity="0.35"/>
+
+    <rect x="998" y="112" width="86" height="62" rx="8" fill="#FBF6EC" stroke="#EAE0D0"/>
+    <rect x="1010" y="124" width="42" height="6" rx="3" fill="#D9CBB4"/>
+    <text x="1010" y="158" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="20" font-weight="800" fill="#3A2C1E">7</text>
+    <rect x="1026" y="144" width="44" height="14" rx="3" fill="#E8A33D" opacity="0.35"/>
+
+    <rect x="1094" y="112" width="86" height="62" rx="8" fill="#FBF6EC" stroke="#EAE0D0"/>
+    <rect x="1106" y="124" width="30" height="6" rx="3" fill="#D9CBB4"/>
+    <text x="1106" y="158" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="20" font-weight="800" fill="#3A2C1E">0</text>
+  </g>
+
+  <!-- Chart -->
+  <rect x="902" y="190" width="278" height="136" rx="10" fill="#FBF6EC" stroke="#EAE0D0"/>
+  <rect x="918" y="206" width="60" height="7" rx="3.5" fill="#D9CBB4"/>
+  <g>
+    <rect x="924" y="270" width="24" height="36" rx="4" fill="#D9CBB4"/>
+    <rect x="962" y="250" width="24" height="56" rx="4" fill="#E8D5B5"/>
+    <rect x="1000" y="276" width="24" height="30" rx="4" fill="#D9CBB4"/>
+    <rect x="1038" y="236" width="24" height="70" rx="4" fill="url(#amber)"/>
+    <rect x="1076" y="258" width="24" height="48" rx="4" fill="#E8D5B5"/>
+    <rect x="1114" y="246" width="24" height="60" rx="4" fill="#D9CBB4"/>
+  </g>
+  <line x1="918" y1="310" x2="1164" y2="310" stroke="#D9CBB4" stroke-width="1.5"/>
+
+  <!-- Floating badge -->
+  <rect x="726" y="316" width="250" height="42" rx="21" fill="#4A2F1B"/>
+  <circle cx="748" cy="337" r="6" fill="#E8A33D"/>
+  <text x="762" y="342" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" letter-spacing="0.3" fill="#F6E3C4">7 PROYEK NYATA · SIAP PAKAI</text>
+</svg>

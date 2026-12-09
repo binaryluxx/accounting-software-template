@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(judul)">
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title th:text="${judul} + ' — Accounting Software'">Accounting Software</title>
+<link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}" href="/favicon.svg"/>
+<link rel="apple-touch-icon" th:href="@{/favicon.svg}" href="/favicon.svg"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="preconnect" href="https://cdn.jsdelivr.net"/>
+<link rel="preconnect" href="https://unpkg.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<!-- CSS di-build dari template oleh Tailwind (lihat tailwind.config.js). Tanpa CDN.
+     Naikkan v= setiap app.css di-build ulang agar browser tidak memakai CSS lama. -->
+<link rel="stylesheet" th:href="@{/css/app.css(v='20261209')}" href="/css/app.css?v=20261209"/>
+<style>
+  html { -webkit-text-size-adjust:100%; }
+  body { font-family:'Inter',sans-serif; }
+  .material-symbols-outlined { font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24; }
+  .fill-icon { font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24; }
+
+  /* Permukaan kartu dihangatkan dari putih murni ke kertas (#FFFDF9). */
+  .bg-white { background-color:#FFFDF9 !important; }
+
+  /* Angka uang, unit, dan jarak: angka tabular agar kolom laporan lurus. */
+  table, .tabular-nums { font-variant-numeric: tabular-nums; }
+
+  /* Fokus keyboard selalu terlihat. */
+  :focus-visible { outline:2px solid #8A5A0B; outline-offset:2px; border-radius:6px; }
+
+  /* Teks terkecil dinaikkan ke 12px: 10-11px sebelumnya terlalu kecil
+     dan berada di bawah batas baca nyaman. */
+  .text-\[10px\], .text-\[11px\] { font-size:12px !important; line-height:1.35; }
+
+  /* Target sentuh di perangkat sentuh: tombol ikon dalam tabel >= 44px. */
+  @media (pointer:coarse) {
+    table a.p-2, table button.p-2 { min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; }
+  }
+
+  /* Hormati pengguna yang meminta gerak minimal. */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; }
+  }
+
+  /* -------- Komponen bersama -------- */
+  .app-card { background:#FFFDF9; border:1px solid #E7DCC9; border-radius:.85rem; box-shadow:0 1px 2px rgba(58,44,30,.06); }
+
+  /* Badge status bergaya stempel tinta. */
+  .app-badge { display:inline-flex; align-items:center; gap:.3rem; padding:.15rem .5rem; border-radius:.35rem;
+    font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; border:1px solid transparent; }
+  .app-badge--lunas    { background:#EAF4EC; color:#134A29; border-color:#B6D8C0; }
+  .app-badge--menunggu { background:#FBF0DA; color:#7A4A08; border-color:#EBD5A8; }
+  .app-badge--belum    { background:#FDF1E3; color:#8A3D0B; border-color:#F0D6B4; }
+  .app-badge--batal    { background:#FBEAE6; color:#9B2C1F; border-color:#EFC9C1; }
+  .app-badge--info     { background:#EFF1EC; color:#4A4634; border-color:#DCDCCB; }
+
+  /* Stempel "LUNAS" (dipakai di detail bon bila sudah lunas terverifikasi). */
+  .app-stamp {
+    display:inline-flex; align-items:center; justify-content:center; text-align:center;
+    border:3px double currentColor; border-radius:9999px; padding:.6rem 1rem;
+    color:#185A31; font-weight:800; letter-spacing:.12em; text-transform:uppercase;
+    transform:rotate(-6deg); opacity:.9;
+  }
+  @keyframes app-stamp-in { from { transform:rotate(-6deg) scale(1.25); opacity:0 } to { transform:rotate(-6deg) scale(1); opacity:.9 } }
+  .app-stamp--animasi { animation:app-stamp-in .22s ease-out both; }
+
+  /* Judul halaman: hierarki dari ukuran + jarak, bukan dari warna. */
+  .app-title { letter-spacing:-.02em; }
+  .app-eyebrow { text-transform:uppercase; letter-spacing:.14em; font-weight:700; }
+
+  ::-webkit-scrollbar { width:6px; height:6px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:#D9CBB4; border-radius:10px; }
+</style>
+</head>
+<body></body>
+</html>

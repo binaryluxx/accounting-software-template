@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="bonTableFragment(bonList,totalUnit,totalNilai,pj)">
+  <div class="px-6 py-6 space-y-4">
+    <div th:if="${bonList == null or #lists.isEmpty(bonList)}"
+         class="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-5 py-10 text-center text-sm text-slate-400">
+      Belum ada bon pada kelompok ini.
+    </div>
+
+    <div th:each="bon : ${bonList}" class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 flex-1 min-w-0 text-sm">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">No Bon</p>
+            <p class="mt-1 font-mono text-xs font-bold text-primary break-words" th:text="${bon.noBon}"></p>
+          </div>
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Mitra</p>
+            <p class="mt-1 font-semibold text-slate-800" th:text="${bon.mitraNama}"></p>
+          </div>
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tgl Pesan</p>
+            <p class="mt-1 text-slate-600" th:text="${bon.tanggalPemesanan != null ? #temporals.format(bon.tanggalPemesanan,'dd/MM/yyyy') : '-'}"></p>
+          </div>
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Status Bayar</p>
+            <p class="mt-1 font-semibold text-slate-700"
+               th:text="${bon.pembayaran != null and bon.pembayaran.statusPembayaran != null ? bon.pembayaran.statusPembayaran : 'Belum Diset'}"></p>
+          </div>
+        </div>
+        <div class="flex items-start justify-between lg:justify-end gap-4 lg:min-w-[220px]">
+          <div class="text-left lg:text-right">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Unit</p>
+            <p class="mt-1 font-bold text-blue-600" th:text="${#numbers.formatInteger(bon.totalUnit != null ? bon.totalUnit : 0,0,'COMMA')} + ' unit'"></p>
+          </div>
+          <div class="text-left lg:text-right">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total</p>
+            <p class="mt-1 font-bold text-primary">Rp <span th:text="${#numbers.formatInteger(bon.totalHarga != null ? bon.totalHarga : 0,0,'COMMA')}"></span></p>
+            <p class="text-[10px] text-slate-400 font-semibold mt-1" th:if="${bon.diskon != null and bon.diskon > 0}">
+              Diskon: Rp <span th:text="${#numbers.formatInteger(bon.diskon,0,'COMMA')}"></span>
+            </p>
+          </div>
+          <div class="flex items-center gap-1">
+            <a th:href="@{/tagihan-bon/detail/{id}(id=${bon.id})}" class="p-2 text-primary hover:bg-slate-100 rounded-lg">
+              <span class="material-symbols-outlined text-[18px]">visibility</span>
+            </a>
+            <a th:if="${pj.status == 'SELESAI' and perm.can('TRANSAKSI_UPDATE_PAYMENT')}"
+               th:href="@{/tagihan-bon/pembayaran/{id}(id=${bon.id})}"
+               class="p-2 text-primary hover:bg-slate-100 rounded-lg">
+              <span class="material-symbols-outlined text-[18px]">payments</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[760px] text-sm border-collapse">
+          <thead>
+          <tr class="bg-slate-50 border-b border-slate-100">
+            <th class="px-5 py-3 text-[0.65rem] font-bold uppercase tracking-wider text-slate-500 text-left">Jenis Barang</th>
+            <th class="px-5 py-3 text-[0.65rem] font-bold uppercase tracking-wider text-slate-500 text-left">Ukuran</th>
+            <th class="px-5 py-3 text-[0.65rem] font-bold uppercase tracking-wider text-slate-500 text-left">Jenis Harga</th>
+            <th class="px-5 py-3 text-[0.65rem] font-bold uppercase tracking-wider text-slate-500 text-right">Jumlah</th>
+            <th class="px-5 py-3 text-[0.65rem] font-bold uppercase tracking-wider text-slate-500 text-right">Harga/Unit</th>
+            <th class="px-5 py-3 text-[0.65rem] font-bold uppercase tracking-wider text-slate-500 text-right">Subtotal</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:if="${bon.items == null or #lists.isEmpty(bon.items)}">
+            <td colspan="6" class="px-5 py-6 text-center text-sm text-slate-400">Tidak ada rincian bon.</td>
+          </tr>
+          <tr th:each="detail : ${bon.items}" class="border-b border-slate-50 last:border-b-0">
+            <td class="px-5 py-3 text-slate-800 font-medium" th:text="${detail.jenisBarangNama != null ? detail.jenisBarangNama : '-'}"></td>
+            <td class="px-5 py-3 text-slate-700" th:text="${detail.ukuranBarangNama != null ? detail.ukuranBarangNama : '-'}"></td>
+            <td class="px-5 py-3 text-slate-700" th:text="${detail.jenisHargaNama != null ? detail.jenisHargaNama : '-'}"></td>
+            <td class="px-5 py-3 text-right text-slate-700" th:text="${#numbers.formatInteger(detail.jumlahKirim != null ? detail.jumlahKirim : 0,0,'COMMA')} + ' unit'"></td>
+            <td class="px-5 py-3 text-right text-slate-700">Rp <span th:text="${#numbers.formatInteger(detail.hargaSatuan != null ? detail.hargaSatuan : 0,0,'COMMA')}"></span></td>
+            <td class="px-5 py-3 text-right font-semibold text-primary">Rp <span th:text="${#numbers.formatInteger(detail.totalHarga != null ? detail.totalHarga : 0,0,'COMMA')}"></span></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div th:if="${bonList != null and !#lists.isEmpty(bonList)}"
+         class="rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Kelompok Bon</p>
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
+        <p class="font-bold text-blue-600" th:text="${#numbers.formatInteger(totalUnit != null ? totalUnit : 0,0,'COMMA')} + ' unit'"></p>
+        <p class="font-bold text-primary">Rp <span th:text="${#numbers.formatInteger(totalNilai != null ? totalNilai : 0,0,'COMMA')}"></span></p>
+      </div>
+    </div>
+  </div>
+</th:block>
+</body>
+</html>

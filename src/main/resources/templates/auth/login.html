@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Masuk')}"></head>
+<body class="bg-surface text-on-surface min-h-screen">
+
+<div class="min-h-screen grid lg:grid-cols-[1.05fr_1fr]">
+
+  <!-- ===== Panel brand ===== -->
+  <section class="relative overflow-hidden bg-[#3A2412] text-[#F7F1E6] px-6 py-10 lg:px-14 lg:py-16 flex flex-col justify-between">
+    <!-- tekstur garis nota -->
+    <div class="absolute inset-0 opacity-[0.07] pointer-events-none"
+         style="background-image:repeating-linear-gradient(0deg,#F7F1E6 0 1px,transparent 1px 28px);"></div>
+
+    <div class="relative flex items-center gap-3">
+      <span class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-[#FFFDF9] text-[#8A5A0B] border border-[#E8A33D]/40">
+        <span class="material-symbols-outlined text-[26px]">account_balance_wallet</span>
+      </span>
+      <div>
+        <p class="font-extrabold tracking-tight app-title text-lg">Accounting Software</p>
+        <p class="app-eyebrow text-[11px] text-[#E8A33D]">Business Management System</p>
+      </div>
+    </div>
+
+    <div class="relative mt-10 lg:mt-0 max-w-md">
+      <h1 class="text-3xl lg:text-4xl font-extrabold leading-[1.15] app-title">
+        Catat transaksi, kelola stok,<br/>dan pantau arus kas —<br/>
+        <span class="text-[#E8A33D]">dalam satu buku.</span>
+      </h1>
+      <p class="mt-4 text-sm text-[#F7F1E6]/70 leading-relaxed">
+        Gudang, pengiriman, tagihan mitra, sampai laporan keuangan. Semua tercatat rapi
+        dan bisa dilihat owner kapan saja.
+      </p>
+
+      <ul class="mt-8 space-y-3 text-sm text-[#F7F1E6]/85">
+        <li class="flex items-center gap-3">
+          <span class="material-symbols-outlined text-[#E8A33D] text-[20px]">route</span>
+          Rute &amp; biaya operasional tiap perjalanan
+        </li>
+        <li class="flex items-center gap-3">
+          <span class="material-symbols-outlined text-[#E8A33D] text-[20px]">inventory_2</span>
+          Stok masuk, verifikasi, dan sisa persediaan
+        </li>
+        <li class="flex items-center gap-3">
+          <span class="material-symbols-outlined text-[#E8A33D] text-[20px]">receipt_long</span>
+          Bon, pelunasan, dan laporan cash/transfer
+        </li>
+      </ul>
+    </div>
+
+    <!-- Stempel brand -->
+    <div class="relative mt-10 lg:mt-0 hidden sm:flex items-center gap-4">
+      <div class="app-stamp text-[11px] w-32 h-32 flex-col gap-0.5 text-[#E8A33D] border-[#E8A33D]"
+           style="color:#E8A33D; border-color:#E8A33D;">
+        <span class="text-[13px] font-extrabold tracking-[0.14em]">AKURAT</span>
+        <span class="material-symbols-outlined text-[18px]">calculate</span>
+        <span class="text-[10px] tracking-[0.1em]">TERPERCAYA</span>
+      </div>
+      <p class="text-[11px] text-[#F7F1E6]/50 max-w-[10rem] leading-relaxed">
+        Akurat · Rapi · Transparan · Terpercaya
+      </p>
+    </div>
+  </section>
+
+  <!-- ===== Panel form ===== -->
+  <section class="flex items-center justify-center px-4 sm:px-8 py-10 lg:py-16">
+    <main class="w-full max-w-md">
+      <div class="lg:hidden flex items-center gap-3 mb-8 justify-center">
+        <span class="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl bg-[#FFFDF9] text-[#8A5A0B] border border-[#E7DCC9]">
+          <span class="material-symbols-outlined text-[30px]">account_balance_wallet</span>
+        </span>
+        <div>
+          <p class="font-extrabold tracking-tight app-title">Accounting Software</p>
+          <p class="app-eyebrow text-[11px] text-on-surface-variant/70">Business Management System</p>
+        </div>
+      </div>
+
+      <div class="app-card p-6 sm:p-8">
+        <h2 class="text-2xl font-extrabold app-title">Masuk</h2>
+        <p class="text-sm text-on-surface-variant mt-1">Gunakan akun yang diberikan admin.</p>
+
+        <div th:if="${param.error}" role="alert"
+             class="mt-5 flex items-center gap-2 bg-[#FBEAE6] border border-[#EFC9C1] text-[#7A2418] text-sm font-semibold px-4 py-3 rounded-xl">
+          <span class="material-symbols-outlined text-[#9B2C1F] text-base flex-shrink-0">error</span>
+          Username atau kata sandi salah.
+        </div>
+        <div th:if="${param.logout}" role="status"
+             class="mt-5 flex items-center gap-2 bg-[#EAF4EC] border border-[#B6D8C0] text-[#134A29] text-sm font-semibold px-4 py-3 rounded-xl">
+          <span class="material-symbols-outlined text-[#1F6B3A] text-base flex-shrink-0">check_circle</span>
+          Anda berhasil keluar.
+        </div>
+
+        <form th:action="@{/login}" method="post" class="mt-6 space-y-5">
+          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+          <div>
+            <label for="username" class="block text-xs font-bold app-eyebrow text-on-surface-variant mb-2">Username</label>
+            <div class="relative group">
+              <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 group-focus-within:text-amber-ink transition-colors text-[20px]">person</span>
+              <input id="username" name="username" type="text" required autofocus autocomplete="username"
+                     placeholder="contoh: admin"
+                     class="w-full pl-11 pr-4 py-3 min-h-[44px] bg-[#FFFDF9] border border-[#D9CBB4] rounded-xl text-sm outline-none transition-all focus:border-amber-ink focus:ring-2 focus:ring-[#E8A33D]/40"/>
+            </div>
+          </div>
+
+          <div>
+            <label for="password" class="block text-xs font-bold app-eyebrow text-on-surface-variant mb-2">Kata Sandi</label>
+            <div class="relative group">
+              <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 group-focus-within:text-amber-ink transition-colors text-[20px]">lock</span>
+              <input id="password" name="password" type="password" required autocomplete="current-password"
+                     placeholder="••••••••"
+                     class="w-full pl-11 pr-12 py-3 min-h-[44px] bg-[#FFFDF9] border border-[#D9CBB4] rounded-xl text-sm outline-none transition-all focus:border-amber-ink focus:ring-2 focus:ring-[#E8A33D]/40"/>
+              <button type="button" onclick="togglePassword()" id="togglePasswordBtn"
+                      class="absolute right-2 top-1/2 -translate-y-1/2 p-2.5 rounded-lg text-on-surface-variant/70 hover:bg-surface-container-low"
+                      aria-label="Tampilkan kata sandi">
+                <span class="material-symbols-outlined text-[20px]" id="togglePasswordIcon">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit"
+                  class="w-full min-h-[48px] bg-primary hover:bg-primary-dim text-on-primary font-bold py-3 rounded-xl shadow-sm transition-all active:scale-[0.99] text-sm flex items-center justify-center gap-2">
+            <span class="material-symbols-outlined text-[18px]">login</span>
+            Masuk ke Sistem
+          </button>
+        </form>
+
+        <p class="text-[11px] text-on-surface-variant/70 mt-5 text-center leading-relaxed">
+          Lupa kata sandi? Hubungi admin untuk direset.
+        </p>
+      </div>
+
+      <p class="text-center text-[11px] text-on-surface-variant/60 mt-6">
+        © 2026 Accounting Software · Sistem internal
+      </p>
+    </main>
+  </section>
+</div>
+
+<script>
+function togglePassword() {
+  const input = document.getElementById('password');
+  const icon = document.getElementById('togglePasswordIcon');
+  const btn = document.getElementById('togglePasswordBtn');
+  const tampil = input.type === 'password';
+  input.type = tampil ? 'text' : 'password';
+  icon.textContent = tampil ? 'visibility_off' : 'visibility';
+  btn.setAttribute('aria-label', tampil ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+}
+</script>
+</body>
+</html>

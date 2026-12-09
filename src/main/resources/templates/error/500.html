@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Terjadi Kesalahan')}"></head>
+<body class="bg-surface flex items-center justify-center min-h-screen p-6">
+<div class="text-center max-w-md">
+  <div class="w-24 h-24 rounded-2xl bg-[#FBEAE6] border border-[#EFC9C1] flex items-center justify-center mx-auto mb-6">
+    <span class="material-symbols-outlined text-[#9B2C1F] text-5xl">bug_report</span>
+  </div>
+  <h1 class="text-5xl font-extrabold app-title text-on-surface mb-2">500</h1>
+  <p class="text-on-surface text-base font-semibold mb-1">Terjadi Kesalahan</p>
+  <p class="text-on-surface-variant text-sm mb-8" th:text="${errorMessage}">Sistem mengalami gangguan. Coba lagi sebentar lagi.</p>
+  <a href="/dashboard"
+     class="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] bg-primary text-on-primary rounded-xl font-bold text-sm hover:bg-primary-dim transition-colors">
+    <span class="material-symbols-outlined text-[18px]">home</span> Kembali ke Dashboard
+  </a>
+</div>
+</body>
+</html>

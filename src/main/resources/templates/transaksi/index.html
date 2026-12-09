@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(breadcrumb=~{::breadcrumb}, content=~{::content}, extraScript=~{::extraScript})}">
+<head><title>Tagihan Bon</title></head>
+<body>
+<th:block th:fragment="breadcrumb"><span class="text-on-surface font-medium">Tagihan Bon</span></th:block>
+<th:block th:fragment="content">
+<div class="p-4 lg:p-8 max-w-8xl mx-auto">
+  <div class="mb-5">
+    <h2 class="text-2xl lg:text-3xl font-extrabold text-on-surface">Tagihan Bon</h2>
+    <p class="text-on-surface-variant mt-1 text-sm">Data semua bon yang sudah dibuat dari perjalanan.</p>
+  </div>
+
+  <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-100">
+    <div class="px-4 lg:px-6 py-4 border-b border-slate-100">
+      <form th:action="@{/tagihan-bon}" method="get" id="tagihanBonFilterForm" class="space-y-4">
+        <input type="hidden" name="size" th:value="${pageSize}"/>
+        <input type="hidden" name="filterRevisi" th:value="${filterRevisi}"/>
+        <input type="hidden" name="tanggalDari" th:value="${tanggalDari}" id="tanggalDariFilter"/>
+        <input type="hidden" name="tanggalSampai" th:value="${tanggalSampai}" id="tanggalSampaiFilter"/>
+
+        <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+          <div class="flex flex-col lg:flex-row lg:flex-wrap gap-4">
+            <div class="flex items-center gap-3 flex-wrap">
+              <span class="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">Filter Status:</span>
+              <select name="filterStatus" onchange="document.getElementById('tagihanBonFilterForm').submit()"
+                      class="min-w-[220px] px-4 py-2 text-xs font-semibold border border-slate-200 rounded-lg bg-slate-50 text-slate-600 outline-none focus:border-primary">
+                <option value="" th:selected="${filterStatus == null or filterStatus.isEmpty()}">Semua Status</option>
+                <option value="Lunas" th:selected="${filterStatus == 'Lunas'}">Lunas</option>
+                <option value="Sebagian Dibayar" th:selected="${filterStatus == 'Sebagian Dibayar'}">Sebagian Dibayar</option>
+                <option value="Menunggu Verifikasi Pelunasan" th:selected="${filterStatus == 'Menunggu Verifikasi Pelunasan'}">Menunggu Verifikasi</option>
+                <option value="Belum Lunas" th:selected="${filterStatus == 'Belum Lunas'}">Belum Lunas</option>
+                <option value="DIBATALKAN" th:selected="${filterStatus == 'DIBATALKAN'}">Dibatalkan</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-3 flex-wrap">
+              <span class="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">Filter Revisi:</span>
+              <div class="flex gap-2 flex-wrap">
+                <a th:href="@{/tagihan-bon(keyword=${keyword},filterStatus=${filterStatus},metodePembayaran=${metodePembayaran},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}"
+                   th:classappend="${filterRevisi == null or filterRevisi.isEmpty()} ? 'bg-primary text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                   class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">Semua</a>
+                <a th:href="@{/tagihan-bon(keyword=${keyword},filterStatus=${filterStatus},filterRevisi='BISA_DIREVISI',metodePembayaran=${metodePembayaran},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}"
+                   th:classappend="${filterRevisi == 'BISA_DIREVISI'} ? 'bg-orange-500 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                   class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">Bisa Direvisi</a>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3 flex-wrap">
+              <span class="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">Filter Pembayaran:</span>
+              <select name="metodePembayaran" onchange="document.getElementById('tagihanBonFilterForm').submit()"
+                      class="px-4 py-2 text-xs font-semibold border border-slate-200 rounded-lg bg-slate-50 text-slate-600 outline-none focus:border-primary">
+                <option value="">Semua Metode</option>
+                <option value="Cash" th:selected="${metodePembayaran == 'Cash'}">Cash</option>
+                <option value="Transfer" th:selected="${metodePembayaran == 'Transfer'}">Transfer</option>
+                <option value="Pending" th:selected="${metodePembayaran == 'Pending'}">Pending</option>
+                <option value="Cancel" th:selected="${metodePembayaran == 'Cancel'}">Cancel</option>
+              </select>
+            </div>
+          </div>
+
+          <a th:href="@{/tagihan-bon}"
+             class="px-4 py-2 border border-slate-200 rounded-lg text-xs font-semibold text-slate-500 hover:bg-slate-50 self-start">
+            Reset Filter
+          </a>
+        </div>
+
+        <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+          <div class="flex items-center gap-3 flex-wrap">
+            <span class="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">Filter Tanggal:</span>
+            <div class="relative min-w-[280px]">
+              <input type="text" id="tagihanTanggalDisplay"
+                     th:value="${(tanggalDari != null and tanggalSampai != null) ? #temporals.format(tanggalDari,'yyyy-MM-dd') + ' - ' + #temporals.format(tanggalSampai,'yyyy-MM-dd') : ''}"
+                     placeholder="Pilih rentang waktu"
+                     class="w-full rounded-lg border border-slate-200 bg-slate-50 pl-10 pr-4 py-2 text-xs font-semibold text-slate-600 outline-none focus:border-primary cursor-pointer"/>
+              <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px] pointer-events-none">calendar_month</span>
+            </div>
+            <button type="button"
+                    onclick="setBulanIniRange()"
+                    class="inline-flex items-center gap-2 px-3 py-2 border border-slate-200 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-50">
+              <span class="material-symbols-outlined text-[16px]">date_range</span>
+              Bulan Ini
+            </button>
+          </div>
+
+          <div class="flex gap-2 flex-1 min-w-0 xl:max-w-2xl xl:justify-end">
+            <a th:if="${perm.can('TRANSAKSI_EXPORT')}"
+               th:href="@{/tagihan-bon/export(keyword=${keyword},filterStatus=${filterStatus},filterRevisi=${filterRevisi},metodePembayaran=${metodePembayaran},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}"
+               class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 whitespace-nowrap">
+              <span class="material-symbols-outlined text-[18px]">download</span>
+              Export Excel
+            </a>
+            <div class="relative flex-1">
+              <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">search</span>
+              <input type="text" name="keyword" th:value="${keyword}" placeholder="Cari Nama Toko atau ID..."
+                     class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-primary bg-slate-50"/>
+            </div>
+            <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg text-sm hover:bg-primary-dim">Cari</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <form id="bulkInvoiceForm" th:action="@{/tagihan-bon/invoice/bulk}" method="post"
+          class="px-4 lg:px-5 py-3 bg-slate-50/70 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+      <div id="selectedIdsContainer"></div>
+      <div class="flex items-center gap-3 text-sm text-slate-600">
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+          <input type="checkbox" id="selectAllBon"
+                 class="rounded border-slate-300 text-primary focus:ring-primary">
+          <span class="font-medium">Pilih semua di halaman ini</span>
+        </label>
+        <span id="selectedBonCount" class="text-xs font-semibold text-slate-400">0 bon dipilih</span>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="submit" id="downloadSelectedBtn" disabled
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed">
+          <span class="material-symbols-outlined text-[18px]">picture_as_pdf</span> PDF Gabungan
+        </button>
+        <button type="button" id="downloadCompactSelectedBtn" disabled data-mode="compact"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary-dim disabled:opacity-50 disabled:cursor-not-allowed">
+          <span class="material-symbols-outlined text-[18px]">auto_awesome_mosaic</span> Hemat Kertas
+        </button>
+        <button type="button" id="downloadZipSelectedBtn" disabled data-mode="zip"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-700 text-white text-sm font-semibold hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed">
+          <span class="material-symbols-outlined text-[18px]">folder_zip</span> ZIP per Bon
+        </button>
+        <button type="button" id="verifyAllPelunasanBtn" th:if="${perm.can('TRANSAKSI_VERIFY_PELUNASAN')}"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-fuchsia-700 text-white text-sm font-semibold hover:bg-fuchsia-800">
+          <span class="material-symbols-outlined text-[18px]">fact_check</span> Verifikasi Semua Menunggu
+        </button>
+      </div>
+    </form>
+
+    <div class="hidden md:block overflow-x-auto">
+      <table class="w-full text-left border-collapse min-w-[900px]">
+        <thead>
+          <tr class="bg-surface-container-low">
+            <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant w-12">Pilih</th>
+            <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">ID Bon</th>
+            <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Tanggal</th>
+            <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Mitra</th>
+            <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Total</th>
+            <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Metode Bayar</th>
+            <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Status Bayar</th>
+            <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant">Status Revisi</th>
+            <th class="px-5 py-4 text-[0.65rem] font-bold uppercase tracking-wider text-on-surface-variant text-right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:if="${data.isEmpty()}">
+            <td colspan="9" class="px-5 py-16 text-center text-on-surface-variant">
+              <span class="material-symbols-outlined text-4xl block mb-2 opacity-30">receipt_long</span>
+              <p class="text-sm">Belum ada bon</p>
+            </td>
+          </tr>
+          <tr th:each="item : ${data.content}" class="hover:bg-slate-50 border-t border-slate-50">
+            <td class="px-5 py-4">
+              <input type="checkbox" th:value="${item.id}" th:attr="data-bon-id=${item.id}"
+                     class="bon-checkbox rounded border-slate-300 text-primary focus:ring-primary">
+            </td>
+            <td class="px-5 py-4">
+              <span class="font-mono text-xs font-bold text-teal-700 bg-teal-50 px-2 py-1 rounded" th:text="${'#' + item.noBon}"></span>
+            </td>
+            <td class="px-5 py-4 text-xs text-on-surface-variant">
+              <div th:text="${item.tanggalBerangkat != null ? #temporals.format(item.tanggalBerangkat,'dd/MM/yy') : (item.createdAt != null ? #temporals.format(item.createdAt,'dd/MM/yy') : '-')}"></div>
+              <div class="text-[10px] text-slate-400 mt-0.5" th:if="${item.diverifikasiAt != null}"
+                   th:text="${'Verifikasi ' + #temporals.format(item.diverifikasiAt,'dd/MM/yy HH:mm')}"></div>
+            </td>
+            <td class="px-5 py-4 text-sm font-medium">
+              <span th:text="${item.mitraNama}"></span>
+            </td>
+
+            <td class="px-5 py-4 text-sm font-bold text-on-surface">
+              Rp <span th:text="${#numbers.formatInteger(item.totalHarga,0,'COMMA')}"></span>
+            </td>
+            <td class="px-5 py-4">
+              <div th:if="${item.pembayaran != null}" class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px] text-on-surface-variant"
+                      th:text="${item.pembayaran.metodePembayaran == 'Transfer'} ? 'account_balance' :
+                               (${item.pembayaran.metodePembayaran == 'Cash'} ? 'payments' :
+                               (${item.pembayaran.metodePembayaran == 'Pending'} ? 'schedule' : 'cancel'))"></span>
+                <span class="text-xs text-on-surface-variant" th:text="${item.pembayaran.metodePembayaran}"></span>
+              </div>
+              <span th:unless="${item.pembayaran != null}" class="text-xs text-slate-300 italic">Belum diset</span>
+            </td>
+            <td class="px-5 py-4">
+              <span th:if="${@bonService.resolveDisplayPaymentStatus(item) == 'DIBATALKAN'}"
+                    class="inline-flex items-center px-2.5 py-1 rounded-md bg-red-50 text-red-600 text-[10px] font-bold uppercase tracking-wider">DIBATALKAN</span>
+              <span th:if="${@bonService.resolveDisplayPaymentStatus(item) == 'MENUNGGU VERIFIKASI PELUNASAN'}"
+                    class="inline-flex items-center px-2.5 py-1 rounded-md bg-fuchsia-50 text-fuchsia-700 text-[10px] font-bold uppercase tracking-wider">MENUNGGU VERIFIKASI</span>
+              <span th:if="${@bonService.resolveDisplayPaymentStatus(item) == 'LUNAS'}"
+                    class="inline-flex items-center px-2.5 py-1 rounded-md bg-primary-container text-on-primary-container text-[10px] font-bold uppercase tracking-wider">LUNAS</span>
+              <div th:if="${@bonService.resolveDisplayPaymentStatus(item) == 'SEBAGIAN DIBAYAR'}">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-[10px] font-bold uppercase tracking-wider">SEBAGIAN DIBAYAR</span>
+                <p th:if="${item.pembayaran.tanggalJatuhTempo != null}"
+                   class="text-[10px] text-slate-400 mt-0.5">
+                  JT: <span th:text="${#temporals.format(item.pembayaran.tanggalJatuhTempo,'dd/MM/yy')}"></span>
+                </p>
+              </div>
+              <div th:if="${@bonService.resolveDisplayPaymentStatus(item) == 'BELUM LUNAS'}">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-amber-50 text-amber-700 text-[10px] font-bold uppercase tracking-wider">BELUM LUNAS</span>
+                <p th:if="${item.pembayaran.tanggalJatuhTempo != null}"
+                   class="text-[10px] text-slate-400 mt-0.5">
+                  JT: <span th:text="${#temporals.format(item.pembayaran.tanggalJatuhTempo,'dd/MM/yy')}"></span>
+                </p>
+              </div>
+            </td>
+            <td class="px-5 py-4 text-xs">
+              <span th:if="${item.revisiStatus == 'MENUNGGU_VERIFIKASI'}" class="inline-flex items-center px-2.5 py-1 rounded-md bg-blue-50 text-blue-600 font-bold uppercase tracking-wider">Menunggu Verifikasi</span>
+              <span th:if="${item.revisiStatus == 'DITERIMA'}" class="inline-flex items-center px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-600 font-bold uppercase tracking-wider">Diterima</span>
+              <span th:if="${item.revisiStatus == 'DITOLAK'}" class="inline-flex items-center px-2.5 py-1 rounded-md bg-red-50 text-red-600 font-bold uppercase tracking-wider">Ditolak</span>
+              <span th:unless="${item.revisiStatus != null}" class="text-slate-300 italic">-</span>
+            </td>
+            <td class="px-5 py-4">
+              <div class="flex justify-end gap-1">
+                <a th:href="@{/tagihan-bon/detail/{id}(id=${item.id})}"
+                   class="p-2 rounded-xl hover:bg-slate-100 text-primary transition-colors" title="Detail">
+                  <span class="material-symbols-outlined text-[18px]">visibility</span>
+                </a>
+                <a th:href="@{/tagihan-bon/invoice/{id}(id=${item.id})}"
+                   class="p-2 rounded-xl hover:bg-slate-100 text-emerald-600 transition-colors" title="Download Invoice PDF">
+                  <span class="material-symbols-outlined text-[18px]">download</span>
+                </a>
+                <a th:if="${perm.can('TRANSAKSI_VERIFY_PELUNASAN') and item.pembayaran != null and item.pembayaran.statusVerifikasiPelunasan == 'MENUNGGU_VERIFIKASI'}"
+                   th:href="@{/tagihan-bon/pelunasan/{id}/verifikasi(id=${item.id})}"
+                   class="p-2 rounded-xl hover:bg-slate-100 text-fuchsia-700 transition-colors" title="Verifikasi Pelunasan">
+                  <span class="material-symbols-outlined text-[18px]">fact_check</span>
+                </a>
+                <a th:if="${item.pembayaran != null and item.pembayaran.statusVerifikasiPelunasan == 'TERVERIFIKASI'}"
+                   th:href="@{/tagihan-bon/pelunasan/{id}/download(id=${item.id})}"
+                   class="p-2 rounded-xl hover:bg-slate-100 text-cyan-700 transition-colors" title="Download Bon Pelunasan">
+                  <span class="material-symbols-outlined text-[18px]">description</span>
+                </a>
+                <button th:if="${perm.can('TRANSAKSI_SUBMIT_REVISION') and (item.perjalananStatus == 'DIVERIFIKASI' or (item.perjalananStatus == 'SELESAI' and (item.pembayaran == null or item.pembayaran.metodePembayaran == null or #strings.isEmpty(item.pembayaran.metodePembayaran)))) and item.revisiStatus != 'MENUNGGU_VERIFIKASI'}"
+                        type="button"
+                        th:attr="onclick=|openRevisiModal('revisi_${item.id}')|"
+                        class="p-2 rounded-xl hover:bg-slate-100 text-orange-600 transition-colors" title="Ajukan Revisi Tagihan">
+                  <span class="material-symbols-outlined text-[18px]">edit_note</span>
+                </button>
+                <a th:if="${perm.can('TRANSAKSI_UPDATE_PAYMENT') and item.perjalananStatus == 'SELESAI'}"
+                   th:href="@{/tagihan-bon/pembayaran/{id}(id=${item.id})}"
+                   class="p-2 rounded-xl hover:bg-slate-100 text-primary transition-colors" title="Update Pembayaran">
+                  <span class="material-symbols-outlined text-[18px]">payments</span>
+                </a>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="md:hidden divide-y divide-slate-50">
+      <div th:if="${data.isEmpty()}" class="py-16 text-center text-on-surface-variant">
+        <span class="material-symbols-outlined text-3xl block mb-2 opacity-30">receipt_long</span>
+        <p class="text-sm">Belum ada bon</p>
+      </div>
+      <div th:each="item : ${data.content}" class="p-4">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-start gap-3">
+            <input type="checkbox" th:value="${item.id}" th:attr="data-bon-id=${item.id}"
+                   class="bon-checkbox mt-0.5 rounded border-slate-300 text-primary focus:ring-primary">
+            <div>
+              <span class="font-mono text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded" th:text="${'#' + item.noBon}"></span>
+            <p class="text-xs text-on-surface-variant mt-0.5" th:text="${item.mitraNama}"></p>
+            <p class="text-xs font-bold text-primary mt-0.5">Rp <span th:text="${#numbers.formatInteger(item.totalHarga,0,'COMMA')}"></span></p>
+            <div class="flex items-center gap-2 mt-1.5">
+              <span th:if="${@bonService.resolveDisplayPaymentStatus(item) == 'DIBATALKAN'}"
+                    class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-50 text-red-600">DIBATALKAN</span>
+              <span th:if="${@bonService.resolveDisplayPaymentStatus(item) == 'MENUNGGU VERIFIKASI PELUNASAN'}"
+                    class="px-2 py-0.5 rounded text-[10px] font-bold bg-fuchsia-50 text-fuchsia-700">MENUNGGU VERIFIKASI</span>
+              <span th:if="${@bonService.resolveDisplayPaymentStatus(item) == 'LUNAS'}"
+                    class="px-2 py-0.5 rounded text-[10px] font-bold bg-primary-container text-on-primary-container">LUNAS</span>
+              <span th:if="${@bonService.resolveDisplayPaymentStatus(item) == 'SEBAGIAN DIBAYAR'}"
+                    class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700">SEBAGIAN DIBAYAR</span>
+              <span th:if="${@bonService.resolveDisplayPaymentStatus(item) == 'BELUM LUNAS'}"
+                    class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700">BELUM LUNAS</span>
+              <span th:if="${item.perjalananStatus != 'DIBATALKAN' and item.pembayaran != null}" class="text-[10px] text-on-surface-variant" th:text="${item.pembayaran.metodePembayaran}"></span>
+            </div>
+            <div class="mt-1">
+              <span th:if="${item.revisiStatus == 'MENUNGGU_VERIFIKASI'}" class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-600">REVISI MENUNGGU</span>
+              <span th:if="${item.revisiStatus == 'DITERIMA'}" class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-600">REVISI DITERIMA</span>
+              <span th:if="${item.revisiStatus == 'DITOLAK'}" class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-50 text-red-600">REVISI DITOLAK</span>
+            </div>
+            </div>
+          </div>
+          <div class="flex gap-1 flex-shrink-0">
+            <a th:href="@{/tagihan-bon/detail/{id}(id=${item.id})}" class="p-2 text-primary hover:bg-slate-100 rounded-lg">
+              <span class="material-symbols-outlined text-[18px]">visibility</span>
+            </a>
+            <a th:href="@{/tagihan-bon/invoice/{id}(id=${item.id})}" class="p-2 text-emerald-600 hover:bg-slate-100 rounded-lg">
+              <span class="material-symbols-outlined text-[18px]">download</span>
+            </a>
+            <a th:if="${perm.can('TRANSAKSI_VERIFY_PELUNASAN') and item.pembayaran != null and item.pembayaran.statusVerifikasiPelunasan == 'MENUNGGU_VERIFIKASI'}"
+               th:href="@{/tagihan-bon/pelunasan/{id}/verifikasi(id=${item.id})}" class="p-2 text-fuchsia-700 hover:bg-slate-100 rounded-lg">
+              <span class="material-symbols-outlined text-[18px]">fact_check</span>
+            </a>
+            <a th:if="${item.pembayaran != null and item.pembayaran.statusVerifikasiPelunasan == 'TERVERIFIKASI'}"
+               th:href="@{/tagihan-bon/pelunasan/{id}/download(id=${item.id})}" class="p-2 text-cyan-700 hover:bg-slate-100 rounded-lg">
+              <span class="material-symbols-outlined text-[18px]">description</span>
+            </a>
+            <button th:if="${perm.can('TRANSAKSI_SUBMIT_REVISION') and (item.perjalananStatus == 'DIVERIFIKASI' or (item.perjalananStatus == 'SELESAI' and (item.pembayaran == null or item.pembayaran.metodePembayaran == null or #strings.isEmpty(item.pembayaran.metodePembayaran)))) and item.revisiStatus != 'MENUNGGU_VERIFIKASI'}"
+                    type="button"
+                    th:attr="onclick=|openRevisiModal('revisi_${item.id}')|"
+                    class="p-2 text-orange-600 hover:bg-slate-100 rounded-lg">
+              <span class="material-symbols-outlined text-[18px]">edit_note</span>
+            </button>
+            <a th:if="${perm.can('TRANSAKSI_UPDATE_PAYMENT') and item.perjalananStatus == 'SELESAI'}" th:href="@{/tagihan-bon/pembayaran/{id}(id=${item.id})}" class="p-2 text-primary hover:bg-slate-100 rounded-lg">
+              <span class="material-symbols-outlined text-[18px]">payments</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="px-4 lg:px-6 py-3 bg-surface-container-low/30 flex justify-between items-center border-t border-slate-100">
+      <p class="text-[10px] text-on-surface-variant/60 uppercase">
+        Menampilkan
+        <span th:text="${data.totalElements > 0 ? (data.number * data.size) + 1 : 0}">0</span>
+        -
+        <span th:text="${data.totalElements > 0 ? (data.number * data.size) + data.numberOfElements : 0}">0</span>
+        dari <span th:text="${data.totalElements}">0</span>
+      </p>
+      <div class="flex gap-1"
+           th:if="${totalPages > 1}"
+           th:with="startPage=${totalPages <= 5 ? 0 : (currentPage <= 2 ? 0 : (currentPage >= totalPages - 3 ? totalPages - 5 : currentPage - 2))},
+                    endPage=${totalPages <= 5 ? totalPages - 1 : (currentPage <= 2 ? 4 : (currentPage >= totalPages - 3 ? totalPages - 1 : currentPage + 2))}">
+        <a th:if="${currentPage > 0}" th:href="@{/tagihan-bon(page=${currentPage-1},size=${pageSize},keyword=${keyword},filterStatus=${filterStatus},filterRevisi=${filterRevisi},metodePembayaran=${metodePembayaran},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}"
+           class="h-8 w-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-on-surface-variant">
+          <span class="material-symbols-outlined text-sm">chevron_left</span>
+        </a>
+        <a th:if="${startPage > 0}" th:href="@{/tagihan-bon(page=0,size=${pageSize},keyword=${keyword},filterStatus=${filterStatus},filterRevisi=${filterRevisi},metodePembayaran=${metodePembayaran},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}"
+           class="h-8 w-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-on-surface-variant text-xs font-bold">1</a>
+        <span th:if="${startPage > 1}" class="h-8 min-w-8 px-2 flex items-center justify-center text-xs font-bold text-slate-400">...</span>
+        <span th:each="i : ${#numbers.sequence(startPage,endPage)}">
+          <a th:href="@{/tagihan-bon(page=${i},size=${pageSize},keyword=${keyword},filterStatus=${filterStatus},filterRevisi=${filterRevisi},metodePembayaran=${metodePembayaran},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}" th:text="${i+1}"
+             th:classappend="${i==currentPage}?'bg-primary text-white':'bg-white border border-slate-200 text-on-surface-variant'"
+             class="h-8 w-8 flex items-center justify-center rounded-lg text-xs font-bold"></a>
+        </span>
+        <span th:if="${endPage < totalPages - 2}" class="h-8 min-w-8 px-2 flex items-center justify-center text-xs font-bold text-slate-400">...</span>
+        <a th:if="${endPage < totalPages - 1}" th:href="@{/tagihan-bon(page=${totalPages-1},size=${pageSize},keyword=${keyword},filterStatus=${filterStatus},filterRevisi=${filterRevisi},metodePembayaran=${metodePembayaran},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}"
+           class="h-8 w-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-on-surface-variant text-xs font-bold"><span th:text="${totalPages}">1</span></a>
+        <a th:if="${currentPage < totalPages-1}" th:href="@{/tagihan-bon(page=${currentPage+1},size=${pageSize},keyword=${keyword},filterStatus=${filterStatus},filterRevisi=${filterRevisi},metodePembayaran=${metodePembayaran},tanggalDari=${tanggalDari},tanggalSampai=${tanggalSampai})}"
+           class="h-8 w-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-on-surface-variant">
+          <span class="material-symbols-outlined text-sm">chevron_right</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<th:block th:each="item : ${data.content}">
+  <div th:id="|revisi_${item.id}|" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" th:attr="onclick=|closeRevisiModal('revisi_${item.id}')|"></div>
+    <div class="relative bg-white rounded-2xl shadow-2xl p-6 max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3 mb-5">
+        <div>
+          <h3 class="font-bold text-lg text-on-surface">Ajukan Revisi Tagihan</h3>
+          <p class="text-sm text-on-surface-variant mt-1" th:text="${item.noBon + ' - ' + item.mitraNama}">BON</p>
+        </div>
+        <button type="button" th:attr="onclick=|closeRevisiModal('revisi_${item.id}')|" class="p-2 rounded-lg hover:bg-slate-100 text-slate-500">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <form th:action="@{/tagihan-bon/revisi/{id}/ajukan(id=${item.id})}" method="post">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+        <div class="space-y-3">
+          <div th:each="detail, stat : ${item.items}" class="rounded-xl border border-slate-200 p-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-on-surface-variant mb-1">Jenis Barang</label>
+                <select th:name="|items[${stat.index}].jenisBarang|"
+                        class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-primary bon-revisi-jenis"
+                        th:attr="data-target=|bon-index-revisi-ukuran-${item.id}-${stat.index}|">
+                  <option value="">Pilih jenis</option>
+                  <option th:each="jenis : ${jenisBarangList}"
+                          th:value="${jenis.id}"
+                          th:text="${jenis.nama}"
+                          th:selected="${detail.jenisBarang == jenis.id}"></option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-on-surface-variant mb-1">Kategori / Ukuran</label>
+                <select th:id="|bon-index-revisi-ukuran-${item.id}-${stat.index}|"
+                        th:name="|items[${stat.index}].ukuranBarang|"
+                        class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-primary bon-revisi-ukuran"
+                        th:attr="data-selected=${detail.ukuranBarang}">
+                  <option value="">Pilih ukuran</option>
+                  <option th:each="ukuran : ${ukuranBarangList}"
+                          th:if="${ukuran.jenisBarangId == detail.jenisBarang}"
+                          th:value="${ukuran.id}"
+                          th:text="${ukuran.nama}"
+                          th:selected="${detail.ukuranBarang == ukuran.id}"></option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-on-surface-variant mb-1">Jenis Harga</label>
+                <select th:name="|items[${stat.index}].jenisHargaId|"
+                        class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-primary">
+                  <option value="">Pilih jenis harga</option>
+                  <option th:each="harga : ${jenisHargaMasterList}"
+                          th:value="${harga.id}"
+                          th:text="${harga.namaJenisHarga}"
+                          th:selected="${detail.jenisHargaId == harga.id}"></option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-on-surface-variant mb-1">Jumlah Kirim</label>
+                <input type="number" min="1" required th:name="|items[${stat.index}].jumlahKirim|" th:value="${detail.jumlahKirim}"
+                       class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-primary"/>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-on-surface-variant mb-1">Harga / Unit</label>
+                <input type="hidden" th:name="|items[${stat.index}].hargaSatuan|" th:value="${detail.hargaSatuan}" class="money-hidden"/>
+                <input type="text" min="0" required th:value="${detail.hargaSatuan != null ? #numbers.formatInteger(detail.hargaSatuan,0,'COMMA') : ''}"
+                       inputmode="numeric"
+                       class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-primary money-display"
+                       oninput="syncMoneyInput(this)"/>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="mt-3 rounded-xl bg-slate-50 border border-slate-200 px-3 py-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-on-surface-variant mb-1">Subtotal Item</label>
+              <div class="font-semibold text-on-surface bon-revisi-subtotal">Rp 0</div>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-on-surface-variant mb-1">Diskon</label>
+              <input type="hidden" name="diskon" th:value="${item.diskon != null ? item.diskon : 0}" class="money-hidden bon-revisi-diskon-hidden"/>
+              <input type="text"
+                     th:value="${item.diskon != null ? #numbers.formatInteger(item.diskon,0,'COMMA') : ''}"
+                     inputmode="numeric"
+                     class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-primary money-display bon-revisi-diskon-display"
+                     oninput="syncMoneyInput(this);updateBonRevisiSummary(this.closest('form'));"/>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-on-surface-variant mb-1">Total Setelah Diskon</label>
+              <div class="font-bold text-primary bon-revisi-total">Rp 0</div>
+            </div>
+          </div>
+        </div>
+        <div class="mt-4">
+          <label class="block text-[10px] font-bold uppercase text-on-surface-variant mb-1">Keterangan</label>
+          <textarea name="keterangan" rows="3" th:text="${item.keterangan}" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-primary"></textarea>
+        </div>
+        <div class="flex justify-end gap-3 mt-5">
+          <button type="button" th:attr="onclick=|closeRevisiModal('revisi_${item.id}')|" class="px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-on-surface-variant">Batal</button>
+          <button type="submit" class="px-4 py-2.5 bg-orange-500 text-white rounded-xl text-sm font-semibold hover:opacity-90">Ajukan Revisi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div th:id="|tolak_revisi_${item.id}|" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" th:attr="onclick=|closeTolakRevisiModal('tolak_revisi_${item.id}')|"></div>
+    <div class="relative bg-white rounded-2xl shadow-2xl p-6 max-w-md w-full">
+      <h3 class="font-bold text-lg text-on-surface mb-2">Tolak Revisi Tagihan</h3>
+      <p class="text-sm text-on-surface-variant mb-4" th:text="${'Berikan alasan penolakan revisi untuk ' + item.noBon}">Tolak revisi</p>
+      <form th:action="@{/tagihan-bon/revisi/{id}/tolak(id=${item.id})}" method="post">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+        <textarea name="alasan" rows="3" placeholder="Opsional"
+                  class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-red-400"></textarea>
+        <div class="flex justify-end gap-3 mt-5">
+          <button type="button" th:attr="onclick=|closeTolakRevisiModal('tolak_revisi_${item.id}')|" class="px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-on-surface-variant">Batal</button>
+          <button type="submit" class="px-4 py-2.5 bg-red-500 text-white rounded-xl text-sm font-semibold hover:opacity-90">Tolak Revisi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</th:block>
+</th:block>
+<th:block th:fragment="extraScript">
+<script th:inline="javascript">
+const bonRevisiUkuranByJenis = /*[[${ukuranByJenis}]]*/ {};
+function openRevisiModal(id){const el=document.getElementById(id);if(!el)return;el.classList.remove('hidden');el.classList.add('flex');}
+function closeRevisiModal(id){const el=document.getElementById(id);if(!el)return;el.classList.add('hidden');el.classList.remove('flex');}
+function openTolakRevisiModal(id){const el=document.getElementById(id);if(!el)return;el.classList.remove('hidden');el.classList.add('flex');}
+function closeTolakRevisiModal(id){const el=document.getElementById(id);if(!el)return;el.classList.add('hidden');el.classList.remove('flex');}
+
+function sanitizeMoneyValue(value){
+  return (value || '').toString().replace(/[^\d]/g,'');
+}
+
+function formatMoneyValue(value){
+  const digits = sanitizeMoneyValue(value);
+  if(!digits) return '';
+  return Number.parseInt(digits,10).toLocaleString('en-US');
+}
+
+function syncMoneyInput(input){
+  if(!input) return;
+  const wrapper = input.closest('div');
+  const hidden = wrapper ? wrapper.querySelector('.money-hidden') : null;
+  const digits = sanitizeMoneyValue(input.value);
+  input.value = formatMoneyValue(digits);
+  if(hidden) hidden.value = digits || '0';
+}
+
+function populateBonRevisiUkuranSelect(select, jenisId, selectedValue){
+  if(!select) return;
+  const ukuranList = bonRevisiUkuranByJenis[jenisId] || [];
+  select.innerHTML = '<option value="">Pilih ukuran</option>' + ukuranList.map(item => {
+    const selected = selectedValue && selectedValue === item.id ? ' selected' : '';
+    return `<option value="${item.id}"${selected}>${item.nama}</option>`;
+  }).join('');
+}
+
+function updateBonRevisiSummary(form){
+  if(!form) return;
+  let subtotal = 0;
+  form.querySelectorAll('.rounded-xl.border.border-slate-200.p-4').forEach(card => {
+    const qty = parseInt(card.querySelector('input[name$=".jumlahKirim"]')?.value || '0', 10) || 0;
+    const harga = parseInt(card.querySelector('input[name$=".hargaSatuan"]')?.value || '0', 10) || 0;
+    subtotal += qty * harga;
+  });
+  const diskon = parseInt(form.querySelector('.bon-revisi-diskon-hidden')?.value || '0', 10) || 0;
+  const total = Math.max(0, subtotal - diskon);
+  const subtotalEl = form.querySelector('.bon-revisi-subtotal');
+  const totalEl = form.querySelector('.bon-revisi-total');
+  if (subtotalEl) subtotalEl.textContent = `Rp ${subtotal.toLocaleString('id-ID')}`;
+  if (totalEl) totalEl.textContent = `Rp ${total.toLocaleString('id-ID')}`;
+}
+
+function initializeMoneyInputs(scope){
+  (scope || document).querySelectorAll('.money-display').forEach(input => syncMoneyInput(input));
+}
+
+function setupTagihanDateRangePicker(){
+  const displayInput=document.getElementById('tagihanTanggalDisplay');
+  const fromInput=document.getElementById('tanggalDariFilter');
+  const toInput=document.getElementById('tanggalSampaiFilter');
+  const form=document.getElementById('tagihanBonFilterForm');
+  if(!displayInput||!fromInput||!toInput||!form)return;
+
+  const buildDisplayValue=(fromDate,toDate)=>{
+    if(!fromDate||!toDate) return '';
+    return `${flatpickr.formatDate(fromDate,'Y-m-d')} - ${flatpickr.formatDate(toDate,'Y-m-d')}`;
+  };
+
+  const cssId='flatpickr-css-tagihan';
+  if(!document.getElementById(cssId)){
+    const css=document.createElement('link');
+    css.id=cssId;
+    css.rel='stylesheet';
+    css.href='https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css';
+    document.head.appendChild(css);
+  }
+
+  const ensureScript=()=>new Promise((resolve,reject)=>{
+    if(window.flatpickr){resolve();return;}
+    const existing=document.getElementById('flatpickr-js-tagihan');
+    if(existing){
+      existing.addEventListener('load',resolve,{once:true});
+      existing.addEventListener('error',reject,{once:true});
+      return;
+    }
+    const script=document.createElement('script');
+    script.id='flatpickr-js-tagihan';
+    script.src='https://cdn.jsdelivr.net/npm/flatpickr';
+    script.onload=resolve;
+    script.onerror=reject;
+    document.body.appendChild(script);
+  });
+
+  ensureScript().then(()=>{
+    flatpickr(displayInput,{
+      mode:'range',
+      dateFormat:'Y-m-d',
+      allowInput:false,
+      clickOpens:true,
+      conjunction:' - ',
+      defaultDate:[fromInput.value,toInput.value].filter(Boolean),
+      onClose:(selectedDates,dateStr)=>{
+        const [fromDate,toDate]=selectedDates;
+        fromInput.value=fromDate?flatpickr.formatDate(fromDate,'Y-m-d'):'';
+        toInput.value=toDate?flatpickr.formatDate(toDate,'Y-m-d'):'';
+        displayInput.value=buildDisplayValue(fromDate,toDate);
+        if(fromDate&&toDate){form.submit();}
+      }
+    });
+  });
+}
+
+function setBulanIniRange(){
+  const fromInput=document.getElementById('tanggalDariFilter');
+  const toInput=document.getElementById('tanggalSampaiFilter');
+  const form=document.getElementById('tagihanBonFilterForm');
+  if(!fromInput||!toInput||!form)return;
+  fromInput.value=[[${bulanIniDari}]];
+  toInput.value=[[${bulanIniSampai}]];
+  form.submit();
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  setupTagihanDateRangePicker();
+  initializeMoneyInputs(document);
+  document.querySelectorAll('.bon-revisi-jenis').forEach(select => {
+    const targetId = select.dataset.target;
+    const ukuranSelect = targetId ? document.getElementById(targetId) : null;
+    const selectedUkuran = ukuranSelect ? ukuranSelect.dataset.selected : '';
+    populateBonRevisiUkuranSelect(ukuranSelect, select.value, selectedUkuran);
+    select.addEventListener('change', () => populateBonRevisiUkuranSelect(ukuranSelect, select.value, ''));
+  });
+  document.querySelectorAll('[id^="revisi_"] form').forEach(form => {
+    form.querySelectorAll('input[name$=".jumlahKirim"], input[name$=".hargaSatuan"]').forEach(input => {
+      input.addEventListener('input', () => updateBonRevisiSummary(form));
+      input.addEventListener('change', () => updateBonRevisiSummary(form));
+    });
+    updateBonRevisiSummary(form);
+  });
+});
+
+// ===== Ekspor bon massal =====
+(function () {
+  const form = document.getElementById('bulkInvoiceForm');
+  if (!form) return;
+  const container = document.getElementById('selectedIdsContainer');
+  const selectAll = document.getElementById('selectAllBon');
+  const counter = document.getElementById('selectedBonCount');
+  const btnPdf = document.getElementById('downloadSelectedBtn');
+  const btnCompact = document.getElementById('downloadCompactSelectedBtn');
+  const btnZip = document.getElementById('downloadZipSelectedBtn');
+  const checkboxes = Array.from(document.querySelectorAll('.bon-checkbox'));
+
+  function selectedIds() {
+    return [...new Set(
+      checkboxes.filter(cb => cb.checked).map(cb => cb.dataset.bonId).filter(Boolean)
+    )];
+  }
+
+  function refresh() {
+    const ids = selectedIds();
+    if (counter) counter.textContent = ids.length + ' bon dipilih';
+    [btnPdf, btnCompact, btnZip].forEach(btn => { if (btn) btn.disabled = ids.length === 0; });
+    if (selectAll) {
+      const allChecked = checkboxes.length > 0 && checkboxes.every(cb => cb.checked);
+      const anyChecked = checkboxes.some(cb => cb.checked);
+      selectAll.checked = allChecked;
+      selectAll.indeterminate = anyChecked && !allChecked;
+    }
+    if (container) {
+      container.innerHTML = '';
+      ids.forEach(id => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'selectedIds';
+        input.value = id;
+        container.appendChild(input);
+      });
+    }
+  }
+
+  checkboxes.forEach(cb => cb.addEventListener('change', refresh));
+  if (selectAll) {
+    selectAll.addEventListener('change', () => {
+      checkboxes.forEach(cb => { cb.checked = selectAll.checked; });
+      refresh();
+    });
+  }
+  [btnCompact, btnZip].forEach(btn => {
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      if (selectedIds().length === 0) return;
+      form.action = btn.dataset.mode === 'zip'
+        ? '/tagihan-bon/invoice/bulk-zip'
+        : '/tagihan-bon/invoice/bulk-compact';
+      form.submit();
+    });
+  });
+  const btnVerify = document.getElementById('verifyAllPelunasanBtn');
+  if (btnVerify) {
+    btnVerify.addEventListener('click', () => {
+      if (!confirm('Verifikasi SEMUA pelunasan bon yang menunggu? Semua bon tersebut langsung berstatus Lunas.')) return;
+      form.action = '/tagihan-bon/pelunasan/bulk-terima';
+      form.submit();
+    });
+  }
+  refresh();
+})();
+</script>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(breadcrumb=~{::breadcrumb}, content=~{::content}, extraScript=~{::extraScript})}">
+<head><title>Form Stok Masuk</title></head>
+<body>
+<th:block th:fragment="breadcrumb">
+  <a th:href="@{/gudang}" class="text-primary hover:underline">Gudang</a>
+  <span class="text-slate-400 mx-1">›</span>
+  <span class="text-on-surface font-medium" th:text="${isEdit} ? 'Edit Stok Masuk' : 'Form Stok Masuk'"></span>
+</th:block>
+
+<th:block th:fragment="content">
+<div class="p-4 lg:p-8 max-w-5xl mx-auto">
+  <div class="mb-6">
+    <h2 class="text-2xl lg:text-3xl font-extrabold text-on-surface" th:text="${isEdit} ? 'Edit Stok Masuk' : 'Form Stok Masuk'"></h2>
+    <p class="text-on-surface-variant mt-1 text-sm">Input batch barang baru ke dalam sistem gudang. Pastikan rincian jumlah sesuai dengan surat jalan.</p>
+  </div>
+
+  <form th:with="formAction=${isEdit} ? '/gudang/update/' + ${id} : '/gudang/tambah'"
+        th:action="@{${formAction}}"
+        method="post" enctype="multipart/form-data" id="stokForm">
+    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+    <!-- Tanggal + Penerima -->
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-6 mb-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-2">Tanggal Masuk</label>
+          <div class="relative">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">calendar_today</span>
+            <input type="date" name="tanggalMasuk" id="tanggalMasuk"
+                   th:value="${req != null and req.tanggalMasuk != null ? #temporals.format(req.tanggalMasuk, 'yyyy-MM-dd') : ''}"
+                   class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-700 outline-none focus:ring-1 focus:ring-primary focus:border-primary"/>
+          </div>
+          <p class="text-xs text-on-surface-variant mt-1"
+             th:text="${isEdit and stok != null and stok.tanggalMasuk != null} ? 'Bisa diubah bila diperlukan' : 'Default otomatis ke hari ini, tapi tetap bisa diubah'">
+            Default otomatis ke hari ini, tapi tetap bisa diubah
+          </p>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-2">Nama Petugas Penerima</label>
+          <div class="relative">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">person</span>
+            <input type="text"
+                   th:value="${isEdit and stok != null and stok.namaPenerima != null ? stok.namaPenerima : #authentication.name}"
+                   class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-600 cursor-not-allowed" disabled/>
+          </div>
+          <p class="text-xs text-on-surface-variant mt-1">Otomatis dari akun yang sedang login</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rincian Batch Barang -->
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-6 mb-5">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="font-bold text-on-surface flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary text-[20px]">inventory_2</span>
+          Rincian Batch Barang
+          <span id="itemCount" class="text-xs font-normal bg-primary-container text-on-primary-container px-2 py-0.5 rounded-full">0 Items</span>
+        </h3>
+        <button type="button" onclick="tambahItem(null)"
+                class="flex items-center gap-1.5 px-3 py-2 text-primary border border-primary/30 rounded-lg text-xs font-bold hover:bg-primary/5 transition-all">
+          <span class="material-symbols-outlined text-[16px]">add_circle</span> + Tambah Item
+        </button>
+      </div>
+
+      <div id="itemErrorMsg" class="hidden mb-3 flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 text-xs px-3 py-2.5 rounded-lg">
+        <span class="material-symbols-outlined text-base">error</span> Minimal 1 item barang harus ditambahkan.
+      </div>
+
+      <!-- Desktop column headers -->
+      <div class="hidden lg:grid gap-2 mb-2 px-1 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant"
+           style="grid-template-columns: 1fr 130px 90px 70px 70px 70px 90px 36px">
+        <div>Jenis Barang</div>
+        <div>Ukuran</div>
+        <div class="text-center">Total Unit</div>
+        <div class="text-center">Pecah</div>
+        <div class="text-center">Busuk</div>
+        <div class="text-center">Retak</div>
+        <div class="text-center text-teal-600">Jml Bagus</div>
+        <div></div>
+      </div>
+
+      <div id="itemsContainer" class="space-y-2"></div>
+
+      <div id="emptyState" class="py-10 text-center text-on-surface-variant">
+        <span class="material-symbols-outlined text-4xl block mb-2 opacity-30">inventory_2</span>
+        <p class="text-sm">Belum ada item. Klik "+ Tambah Item".</p>
+      </div>
+
+      <!-- Summary -->
+      <div id="summaryRow" class="hidden mt-4 pt-4 border-t border-slate-100">
+        <div class="hidden lg:grid gap-2 items-center bg-teal-50 rounded-xl px-3 py-2.5 font-bold text-sm"
+             style="grid-template-columns: 1fr 130px 90px 70px 70px 70px 90px 36px">
+          <div class="text-xs uppercase text-on-surface-variant">Total Batch</div>
+          <div></div>
+          <div class="text-center text-slate-700" id="sumMasuk">0</div>
+          <div class="text-center text-orange-500" id="sumPecah">0</div>
+          <div class="text-center text-red-500" id="sumBusuk">0</div>
+          <div class="text-center text-amber-500" id="sumRetak">0</div>
+          <div class="text-center text-teal-700" id="sumBagus">0</div>
+          <div></div>
+        </div>
+        <!-- Mobile summary -->
+        <div class="lg:hidden grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-slate-50 rounded-lg p-2 text-center"><div class="text-slate-500">Total Masuk</div><div class="font-bold" id="sumMasukM">0</div></div>
+          <div class="bg-teal-50 rounded-lg p-2 text-center"><div class="text-teal-600">Total Bagus</div><div class="font-bold text-teal-700" id="sumBagusM">0</div></div>
+          <div class="bg-orange-50 rounded-lg p-2 text-center"><div class="text-orange-500">Pecah</div><div class="font-bold text-orange-600" id="sumPecahM">0</div></div>
+          <div class="bg-red-50 rounded-lg p-2 text-center"><div class="text-red-500">Busuk+Retak</div><div class="font-bold text-red-600" id="sumBurukM">0</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upload Dokumentasi + Catatan -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-5">
+      <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-5">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-3">Upload Dokumentasi</label>
+        <div id="uploadSizeError" class="hidden mb-3 flex items-center gap-2 bg-red-50 border border-red-200 text-red-800 px-3 py-2.5 rounded-lg text-xs font-medium">
+          <span class="material-symbols-outlined text-[18px]">warning</span>
+          <span>Ukuran file melebihi batas maksimal 3MB.</span>
+        </div>
+        <label for="foto"
+               class="flex flex-col items-center justify-center border-2 border-dashed border-slate-200 rounded-xl p-6 cursor-pointer hover:border-primary hover:bg-primary/5 transition-all">
+          <span class="material-symbols-outlined text-3xl mb-2" id="uploadIcon" style="color:#94a3b8">cloud_upload</span>
+          <span class="text-sm text-on-surface-variant text-center" id="uploadLabel">Pilih file atau tarik ke sini</span>
+          <span class="text-xs text-slate-400 mt-1">PNG, JPG, PDF (Maks. 3MB)</span>
+          <input type="file" id="foto" name="foto" accept=".png,.jpg,.jpeg,.pdf" class="hidden" onchange="previewFile(this)"/>
+        </label>
+        <div th:if="${req != null and req.fotoPath != null and !#strings.isEmpty(req.fotoPath)}"
+             class="mt-3 rounded-lg border border-teal-100 bg-teal-50 px-3 py-2 text-xs text-teal-700">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-sm">attach_file</span>
+            <span>Dokumentasi tersimpan:</span>
+            <a th:href="@{'/' + ${req.fotoPath}}" target="_blank" class="font-semibold hover:underline"
+               th:text="${#strings.substringAfter(req.fotoPath, 'uploads/stok/')}">file.pdf</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-5">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-3">Catatan Tambahan</label>
+        <textarea name="catatan" rows="5"
+                  placeholder="Tambahkan informasi tambahan seperti kondisi cuaca saat pengiriman atau nomor polisi kendaraan..."
+                  th:text="${req != null ? req.catatan : ''}"
+                  class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm focus:ring-1 focus:ring-primary focus:border-primary transition-all resize-none"></textarea>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex flex-col sm:flex-row gap-3">
+      <a th:href="@{/gudang}" class="flex items-center justify-center gap-2 px-5 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-slate-50 transition-colors">Batal</a>
+      <button type="button" onclick="submitForm()"
+              class="flex items-center justify-center gap-2 px-6 py-2.5 bg-primary text-white rounded-xl text-sm font-bold hover:bg-primary-dim transition-all shadow-lg shadow-primary/10 active:scale-95">
+        <span class="material-symbols-outlined text-[16px]">save</span>
+        <span th:text="${isEdit} ? 'Update Stok' : 'Simpan Stok'"></span>
+      </button>
+    </div>
+  </form>
+</div>
+</th:block>
+
+<th:block th:fragment="extraScript">
+<script th:inline="javascript">
+const jenisBarangList = /*[[${jenisBarangList}]]*/ [];
+const ukuranByJenis  = /*[[${ukuranByJenis}]]*/ {};
+const existingItems  = /*[[${existingItems}]]*/ [];
+const existingTanggal = /*[[${req != null && req.tanggalMasuk != null ? #temporals.format(req.tanggalMasuk, 'yyyy-MM-dd') : ''}]]*/ '';
+const existingFileName = /*[[${req != null && req.fotoPath != null ? #strings.substringAfter(req.fotoPath, 'uploads/stok/') : ''}]]*/ '';
+
+const tanggalInput = document.getElementById('tanggalMasuk');
+if (existingTanggal) {
+  tanggalInput.value = existingTanggal;
+} else {
+  const tgl = new Date();
+  tanggalInput.value = tgl.toISOString().split('T')[0];
+}
+
+let idx = 0;
+
+function buildUkuranOpts(jenisBarangId, selectedId) {
+  const specific = ukuranByJenis[jenisBarangId] || [];
+  const all      = ukuranByJenis['all'] || [];
+  return [...specific, ...all]
+    .map(u => `<option value="${u.id}" ${selectedId===u.id?'selected':''}>${u.nama}</option>`)
+    .join('');
+}
+
+function tambahItem(data) {
+  document.getElementById('emptyState').classList.add('hidden');
+  document.getElementById('summaryRow').classList.remove('hidden');
+  const i = idx++;
+  const initJenis = data ? (data.jenisBarang || '') : '';
+  const initUkuran = data ? (data.ukuranBarang || '') : '';
+  const div = document.createElement('div');
+  div.id = 'row_' + i;
+  div.className = 'group border border-slate-100 rounded-xl p-3 hover:border-primary/30 hover:bg-slate-50/50 transition-all';
+  div.innerHTML = `
+    <div class="grid grid-cols-1 lg:grid-cols-[1fr_130px_90px_70px_70px_70px_90px_36px] gap-2 items-center">
+      <div>
+        <label class="lg:hidden text-[10px] font-bold uppercase text-on-surface-variant mb-1 block">Jenis Barang *</label>
+        <select name="items[${i}].jenisBarang" onchange="onJenisChange(this,${i})" required
+                class="w-full px-2.5 py-2 text-xs border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-primary bg-white">
+          <option value="">-- Pilih Jenis --</option>
+          ${jenisBarangList.map(j=>`<option value="${j.id}" ${initJenis===j.id?'selected':''}>${j.nama}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label class="lg:hidden text-[10px] font-bold uppercase text-on-surface-variant mb-1 block">Ukuran *</label>
+        <select name="items[${i}].ukuranBarang" id="ukuran_${i}" required
+                class="w-full px-2.5 py-2 text-xs border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-primary bg-white">
+          <option value="">-- Ukuran --</option>
+          ${buildUkuranOpts(initJenis, initUkuran)}
+        </select>
+      </div>
+      <div>
+        <label class="lg:hidden text-[10px] font-bold uppercase text-on-surface-variant mb-1 block">Total Unit *</label>
+        <input type="number" name="items[${i}].jumlahMasuk" min="0" placeholder="0" required
+               value="${data&&data.jumlahMasuk?data.jumlahMasuk:''}"
+               oninput="hitungBagus(${i})"
+               class="w-full px-2 py-2 text-xs text-center border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-primary"/>
+      </div>
+      <div>
+        <label class="lg:hidden text-[10px] font-bold uppercase text-orange-500 mb-1 block">Pecah</label>
+        <input type="number" name="items[${i}].jumlahPecah" min="0" placeholder="0"
+               value="${data&&data.jumlahPecah?data.jumlahPecah:0}"
+               oninput="hitungBagus(${i})"
+               class="w-full px-2 py-2 text-xs text-center border border-orange-200 rounded-lg outline-none focus:ring-1 focus:ring-orange-300 text-orange-500"/>
+      </div>
+      <div>
+        <label class="lg:hidden text-[10px] font-bold uppercase text-red-500 mb-1 block">Busuk</label>
+        <input type="number" name="items[${i}].jumlahBusuk" min="0" placeholder="0"
+               value="${data&&data.jumlahBusuk?data.jumlahBusuk:0}"
+               oninput="hitungBagus(${i})"
+               class="w-full px-2 py-2 text-xs text-center border border-red-200 rounded-lg outline-none focus:ring-1 focus:ring-red-300 text-red-500"/>
+      </div>
+      <div>
+        <label class="lg:hidden text-[10px] font-bold uppercase text-amber-500 mb-1 block">Retak</label>
+        <input type="number" name="items[${i}].jumlahRetak" min="0" placeholder="0"
+               value="${data&&data.jumlahRetak?data.jumlahRetak:0}"
+               oninput="hitungBagus(${i})"
+               class="w-full px-2 py-2 text-xs text-center border border-amber-200 rounded-lg outline-none focus:ring-1 focus:ring-amber-300 text-amber-500"/>
+      </div>
+      <div>
+        <label class="lg:hidden text-[10px] font-bold uppercase text-teal-600 mb-1 block">Jml Bagus</label>
+        <input type="text" id="bagus_${i}" readonly
+               value="${data&&data.jumlahBagus!==undefined?data.jumlahBagus:0}"
+               class="w-full px-2 py-2 text-xs text-center bg-teal-50 border border-teal-200 rounded-lg font-bold text-teal-700 cursor-not-allowed"/>
+      </div>
+      <div class="flex justify-end lg:justify-center">
+        <button type="button" onclick="hapusItem('row_${i}')"
+                class="p-1.5 text-slate-300 hover:text-error hover:bg-red-50 rounded-lg transition-all">
+          <span class="material-symbols-outlined text-[18px]">delete</span>
+        </button>
+      </div>
+    </div>`;
+  document.getElementById('itemsContainer').appendChild(div);
+  updateCount();
+  if (data) hitungBagus(i);
+  updateSummary();
+}
+
+function onJenisChange(sel, i) {
+  const el = document.getElementById('ukuran_' + i);
+  el.innerHTML = '<option value="">-- Ukuran --</option>' + buildUkuranOpts(sel.value, '');
+}
+
+function hitungBagus(i) {
+  const row = document.getElementById('row_' + i);
+  if (!row) return;
+  const g = n => parseInt(row.querySelector(`[name$=".${n}"]`)?.value || 0) || 0;
+  const bagus = Math.max(0, g('jumlahMasuk') - g('jumlahPecah') - g('jumlahBusuk') - g('jumlahRetak'));
+  const el = document.getElementById('bagus_' + i);
+  if (el) el.value = bagus;
+  updateSummary();
+}
+
+function updateSummary() {
+  let masuk=0, pecah=0, busuk=0, retak=0, bagus=0;
+  document.querySelectorAll('[name$=".jumlahMasuk"]').forEach(e=>masuk+=parseInt(e.value||0)||0);
+  document.querySelectorAll('[name$=".jumlahPecah"]').forEach(e=>pecah+=parseInt(e.value||0)||0);
+  document.querySelectorAll('[name$=".jumlahBusuk"]').forEach(e=>busuk+=parseInt(e.value||0)||0);
+  document.querySelectorAll('[name$=".jumlahRetak"]').forEach(e=>retak+=parseInt(e.value||0)||0);
+  document.querySelectorAll('[id^="bagus_"]').forEach(e=>bagus+=parseInt(e.value||0)||0);
+  const fmt = n => n.toLocaleString('id-ID');
+  document.getElementById('sumMasuk').textContent = fmt(masuk);
+  document.getElementById('sumPecah').textContent = fmt(pecah);
+  document.getElementById('sumBusuk').textContent = fmt(busuk);
+  document.getElementById('sumRetak').textContent = fmt(retak);
+  document.getElementById('sumBagus').textContent = fmt(bagus);
+  // Mobile
+  const sM = document.getElementById('sumMasukM'); if(sM) sM.textContent = fmt(masuk);
+  const sB = document.getElementById('sumBagusM'); if(sB) sB.textContent = fmt(bagus);
+  const sP = document.getElementById('sumPecahM'); if(sP) sP.textContent = fmt(pecah);
+  const sBu = document.getElementById('sumBurukM'); if(sBu) sBu.textContent = fmt(busuk+retak);
+}
+
+function hapusItem(id) {
+  document.getElementById(id)?.remove();
+  updateCount();
+  if (!document.getElementById('itemsContainer').children.length) {
+    document.getElementById('emptyState').classList.remove('hidden');
+    document.getElementById('summaryRow').classList.add('hidden');
+  }
+  updateSummary();
+}
+
+function updateCount() {
+  const n = document.getElementById('itemsContainer').children.length;
+  document.getElementById('itemCount').textContent = n + ' Item' + (n!==1?'s':'');
+}
+
+function previewFile(input) {
+  if (!validateUploadSize(input)) {
+    return;
+  }
+  if (input.files && input.files.length > 0) {
+    document.getElementById('uploadLabel').textContent = input.files[0].name;
+    document.getElementById('uploadIcon').textContent = 'check_circle';
+    document.getElementById('uploadIcon').style.color = '#0d9488';
+  }
+}
+
+function validateUploadSize(input) {
+  const file = input?.files?.[0];
+  const errorEl = document.getElementById('uploadSizeError');
+  const limitBytes = 3 * 1024 * 1024;
+  if (file && file.size > limitBytes) {
+    errorEl?.classList.remove('hidden');
+    errorEl?.scrollIntoView({behavior:'smooth', block:'center'});
+    input.value = '';
+    return false;
+  }
+  errorEl?.classList.add('hidden');
+  return true;
+}
+
+function submitForm() {
+  const errEl = document.getElementById('itemErrorMsg');
+  const uploadInput = document.getElementById('foto');
+  const form = document.getElementById('stokForm');
+  if (!document.getElementById('itemsContainer').children.length) {
+    errEl.classList.remove('hidden');
+    errEl.scrollIntoView({behavior:'smooth', block:'center'});
+    return;
+  }
+  errEl.classList.add('hidden');
+  if (form && !form.checkValidity()) {
+    form.reportValidity();
+    return;
+  }
+  if (!validateUploadSize(uploadInput)) {
+    return;
+  }
+  form.submit();
+}
+
+// Load existing data for edit mode
+window.addEventListener('DOMContentLoaded', () => {
+  if (Array.isArray(existingItems) && existingItems.length > 0) {
+    existingItems.forEach(item => tambahItem(item));
+  }
+  if (existingFileName) {
+    document.getElementById('uploadLabel').textContent = existingFileName;
+    document.getElementById('uploadIcon').textContent = 'attach_file';
+    document.getElementById('uploadIcon').style.color = '#0d9488';
+  }
+});
+</script>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(breadcrumb=~{::breadcrumb}, content=~{::content}, extraScript=~{::extraScript})}">
+<head><title>Dashboard</title></head>
+<body>
+<th:block th:fragment="breadcrumb"><span class="text-on-surface font-medium">Dashboard</span></th:block>
+<th:block th:fragment="content">
+<div class="p-4 lg:p-8 max-w-7xl mx-auto"
+     th:with="canDashboardSummary=${perm.can('DASHBOARD_VIEW') or perm.can('DASHBOARD_SUMMARY_VIEW')},
+              canDashboardPaymentSummary=${perm.can('DASHBOARD_VIEW') or perm.can('DASHBOARD_PAYMENT_SUMMARY_VIEW')},
+              canDashboardDueSoon=${perm.can('DASHBOARD_VIEW') or perm.can('DASHBOARD_DUE_SOON_VIEW')},
+              canDashboardTripAction=${perm.can('DASHBOARD_VIEW') or perm.can('DASHBOARD_TRIP_ACTION_VIEW')},
+              canDashboardReminder=${perm.can('DASHBOARD_VIEW') or perm.can('DASHBOARD_REMINDER_VIEW')},
+              canDashboardActivity=${perm.can('DASHBOARD_VIEW') or perm.can('DASHBOARD_ACTIVITY_VIEW')}">
+  <div class="mb-6">
+    <h2 class="text-2xl lg:text-3xl font-extrabold text-on-surface">Dashboard</h2>
+    <p class="text-on-surface-variant mt-1 text-sm">
+      Ringkasan operasional stok barang untuk periode
+      <span class="font-semibold text-slate-700" th:text="${summaryFilter.periodeLabel}">bulan ini</span>.
+    </p>
+  </div>
+
+  <div th:if="${canDashboardSummary}" class="bg-white p-5 rounded-xl border border-slate-100 shadow-sm mb-6">
+    <form th:action="@{/dashboard}" method="get" class="space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+        <div>
+          <h3 class="font-bold text-slate-800 text-sm">Filter Ringkasan Operasional</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Pilih bulan atau tentukan rentang tanggal tertentu untuk melihat total 4 card overview.</p>
+        </div>
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-600">
+          <span class="material-symbols-outlined text-[15px]">calendar_month</span>
+          <span th:text="${summaryFilter.periodeLabel}">April 2026</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
+        <label class="block">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Filter Bulan</span>
+          <input type="month"
+                 name="bulan"
+                 th:value="${summaryFilter.bulan}"
+                 class="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"/>
+        </label>
+        <label class="block md:col-span-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Rentang Tanggal</span>
+          <div class="mt-2 relative">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">date_range</span>
+            <input type="text"
+                   id="dashboardTanggalDisplay"
+                   data-date-range-picker
+                   placeholder="Pilih rentang tanggal"
+                   class="w-full rounded-xl border border-slate-200 pl-10 pr-3 py-2.5 text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                   th:value="${summaryFilter.tanggalDari != '' and summaryFilter.tanggalSampai != '' ? summaryFilter.tanggalDari + ' - ' + summaryFilter.tanggalSampai : ''}"/>
+            <input type="hidden" id="dashboardTanggalDari" name="tanggalDari" th:value="${summaryFilter.tanggalDari}"/>
+            <input type="hidden" id="dashboardTanggalSampai" name="tanggalSampai" th:value="${summaryFilter.tanggalSampai}"/>
+          </div>
+        </label>
+        <div class="xl:col-span-2 flex flex-col sm:flex-row gap-3 xl:justify-end xl:items-end">
+          <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dim">
+            <span class="material-symbols-outlined text-[18px]">filter_alt</span>
+            Terapkan Filter
+          </button>
+          <a th:href="@{/dashboard}" class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+            <span class="material-symbols-outlined text-[18px]">refresh</span>
+            Reset
+          </a>
+        </div>
+      </div>
+
+      <p class="text-[11px] text-slate-400">
+        Jika rentang tanggal diisi, sistem akan memprioritaskan rentang tanggal tersebut. Jika kosong, data otomatis diambil per bulan.
+      </p>
+    </form>
+  </div>
+
+  <div th:if="${canDashboardSummary}" class="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-5 mb-6">
+    <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+      <div class="flex items-center justify-between mb-3">
+        <span class="p-2 bg-blue-50 text-blue-600 rounded-lg"><span class="material-symbols-outlined text-lg">download</span></span>
+        <span class="text-[9px] lg:text-[10px] font-bold text-slate-400 uppercase tracking-wider">Stok Masuk</span>
+      </div>
+      <div class="text-xl lg:text-2xl font-bold text-slate-800" th:text="${#numbers.formatInteger(summary.totalMasuk,0,'COMMA')}">0</div>
+      <p class="text-xs text-slate-500 mt-1">Unit terverifikasi pada periode ini</p>
+    </div>
+    <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+      <div class="flex items-center justify-between mb-3">
+        <span class="p-2 bg-teal-50 text-teal-600 rounded-lg"><span class="material-symbols-outlined text-lg">upload</span></span>
+        <span class="text-[9px] lg:text-[10px] font-bold text-slate-400 uppercase tracking-wider">Stok Keluar</span>
+      </div>
+      <div class="text-xl lg:text-2xl font-bold text-slate-800" th:text="${#numbers.formatInteger(summary.totalKeluar,0,'COMMA')}">0</div>
+      <p class="text-xs text-slate-500 mt-1">Unit terkirim</p>
+    </div>
+    <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+      <div class="flex items-center justify-between mb-3">
+        <span class="p-2 bg-red-50 text-red-600 rounded-lg"><span class="material-symbols-outlined text-lg">heart_broken</span></span>
+        <span class="text-[9px] lg:text-[10px] font-bold text-slate-400 uppercase tracking-wider">Rusak</span>
+      </div>
+      <div class="text-xl lg:text-2xl font-bold text-red-600" th:text="${#numbers.formatInteger(summary.totalRusak,0,'COMMA')}">0</div>
+      <p class="text-xs text-slate-500 mt-1">Unit rusak/pecah/retak</p>
+    </div>
+    <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+      <div class="flex items-center justify-between mb-3">
+        <span class="p-2 bg-slate-100 text-slate-600 rounded-lg"><span class="material-symbols-outlined text-lg">inventory_2</span></span>
+        <span class="text-[9px] lg:text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Stok</span>
+      </div>
+      <div class="text-xl lg:text-2xl font-bold text-teal-700" th:text="${#numbers.formatInteger(summary.stokAktif,0,'COMMA')}">0</div>
+      <p class="text-xs text-teal-600 font-medium mt-1">Posisi bersih</p>
+    </div>
+  </div>
+
+  <div th:if="${canDashboardSummary or canDashboardReminder}"
+       th:classappend="${canDashboardSummary and canDashboardReminder ? ' lg:grid-cols-3' : ' lg:grid-cols-1'}"
+       class="grid grid-cols-1 gap-4 lg:gap-6">
+    <div th:if="${canDashboardSummary}" th:classappend="${canDashboardReminder ? ' lg:col-span-2' : ''}" class="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
+      <div class="flex justify-between items-center mb-5">
+        <div>
+          <h3 class="font-bold text-slate-800 text-sm">Pergerakan Stok 7 Hari Terakhir</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Hover bar untuk melihat detail jumlah</p>
+        </div>
+        <div class="flex gap-3">
+          <div class="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase"><span class="w-2.5 h-2.5 rounded-sm bg-teal-500"></span>Masuk</div>
+          <div class="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase"><span class="w-2.5 h-2.5 rounded-sm bg-orange-400"></span>Keluar</div>
+        </div>
+      </div>
+      <div id="chartTooltip"
+           class="hidden absolute bg-on-surface text-white text-xs rounded-lg px-3 py-2 shadow-lg z-50 pointer-events-none whitespace-nowrap"
+           style="background:#2a3437"></div>
+      <div id="chartWrapper" class="relative h-44 lg:h-56 flex items-end gap-1.5 lg:gap-2 px-1"></div>
+      <div id="chartLabels" class="flex gap-1.5 lg:gap-2 px-1 mt-1"></div>
+    </div>
+
+    <div th:if="${canDashboardReminder}" class="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="font-bold text-slate-800 text-sm">Reminder Hari Ini</h3>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Hubungi mitra untuk hari
+            <span class="font-semibold text-slate-600" th:text="${todayReminderWidget.hariLabel}">hari ini</span>.
+          </p>
+        </div>
+        <a th:if="${perm.can('REMINDER_VIEW')}" th:href="@{/reminder}" class="text-xs text-primary hover:underline">Lihat Reminder</a>
+      </div>
+      <div class="space-y-3">
+        <div th:if="${#lists.isEmpty(todayReminderWidget.items)}" class="text-center py-10 text-on-surface-variant">
+          <span class="material-symbols-outlined text-3xl opacity-30 block mb-2">alarm_off</span>
+          <p class="text-xs">Tidak ada mitra reminder untuk hari ini.</p>
+        </div>
+        <div th:each="item : ${todayReminderWidget.items}" class="border border-slate-100 rounded-xl p-3 space-y-2">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-slate-800 break-words" th:text="${item.namaToko}">Nama Toko</p>
+              <p class="text-xs text-slate-500 mt-1" th:text="${item.telepon}">0812xxx</p>
+              <p class="text-xs text-slate-400 mt-0.5" th:text="${item.contactPerson}">CP</p>
+            </div>
+            <span th:if="${item.sudahDihubungi}" class="inline-flex items-center px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-bold uppercase tracking-wider">Sudah</span>
+            <span th:unless="${item.sudahDihubungi}" class="inline-flex items-center px-2.5 py-1 rounded-md bg-amber-50 text-amber-700 text-[10px] font-bold uppercase tracking-wider">Belum</span>
+          </div>
+          <p class="text-[10px] text-slate-400" th:if="${item.sudahDihubungi and item.checkedAt != null}">
+            <span th:text="${item.checkedBy != null ? item.checkedBy : '-'}"></span> •
+            <span th:text="${#temporals.format(item.checkedAt,'HH:mm')}"></span>
+          </p>
+          <div class="pt-1">
+            <form th:if="${perm.can('REMINDER_EDIT')}" th:action="@{/reminder/toggle-hubungi}" method="post">
+              <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+              <input type="hidden" name="mitraId" th:value="${item.mitraId}"/>
+              <input type="hidden" name="checked" th:value="${item.sudahDihubungi ? 'false' : 'true'}"/>
+              <button type="submit"
+                      th:classappend="${item.sudahDihubungi ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-primary text-white hover:bg-primary-dim'}"
+                      class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold">
+                <span class="material-symbols-outlined text-[16px]" th:text="${item.sudahDihubungi ? 'check_box' : 'check_box_outline_blank'}">check_box_outline_blank</span>
+                <span th:text="${item.sudahDihubungi ? 'Uncheck' : 'Check'}">Check</span>
+              </button>
+            </form>
+            <span th:unless="${perm.can('REMINDER_EDIT')}" class="text-xs text-slate-400 italic">Readonly</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div th:if="${canDashboardPaymentSummary or canDashboardDueSoon}" class="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6 mt-6">
+    <div th:if="${canDashboardPaymentSummary}" class="bg-white p-5 rounded-xl border border-slate-100 shadow-sm h-full">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h3 class="font-bold text-slate-800 text-sm">Ringkasan Pembayaran</h3>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Status pembayaran bon untuk periode
+            <span class="font-semibold text-slate-600" th:text="${summaryFilter.periodeLabel}">aktif</span>.
+          </p>
+        </div>
+        <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          <span th:text="${#numbers.formatInteger(paymentSummaryWidget.totalNilaiBon,0,'COMMA')}">0</span>&nbsp;nilai bon
+        </span>
+      </div>
+      <div class="space-y-3">
+        <a th:href="@{/tagihan-bon(filterStatus='Lunas',tanggalDari=${summaryFilter.from},tanggalSampai=${summaryFilter.to})}"
+           class="block rounded-xl border border-emerald-100 bg-emerald-50/70 px-4 py-3 hover:border-emerald-200 hover:bg-emerald-50 transition">
+          <div class="flex items-center justify-between gap-4">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Lunas</p>
+            <p class="text-xs text-emerald-600 mt-1" th:text="${paymentSummaryWidget.countLunas} + ' bon'">0 bon</p>
+          </div>
+          <p class="text-sm font-bold text-emerald-800" th:text="${'Rp ' + #numbers.formatInteger(paymentSummaryWidget.nominalLunas,0,'COMMA')}">Rp 0</p>
+          </div>
+        </a>
+        <a th:href="@{/tagihan-bon(filterStatus='Sebagian Dibayar',tanggalDari=${summaryFilter.from},tanggalSampai=${summaryFilter.to})}"
+           class="block rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 hover:border-blue-200 hover:bg-blue-50 transition">
+          <div class="flex items-center justify-between gap-4">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Sebagian Dibayar</p>
+            <p class="text-xs text-blue-600 mt-1" th:text="${paymentSummaryWidget.countSebagian} + ' bon'">0 bon</p>
+          </div>
+          <p class="text-sm font-bold text-blue-800" th:text="${'Rp ' + #numbers.formatInteger(paymentSummaryWidget.nominalSebagian,0,'COMMA')}">Rp 0</p>
+          </div>
+        </a>
+        <a th:href="@{/tagihan-bon(filterStatus='Belum Lunas',tanggalDari=${summaryFilter.from},tanggalSampai=${summaryFilter.to})}"
+           class="block rounded-xl border border-amber-100 bg-amber-50/70 px-4 py-3 hover:border-amber-200 hover:bg-amber-50 transition">
+          <div class="flex items-center justify-between gap-4">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-700">Belum Lunas</p>
+            <p class="text-xs text-amber-600 mt-1" th:text="${paymentSummaryWidget.countBelumLunas} + ' bon'">0 bon</p>
+            <p class="text-[10px] text-amber-600/80 mt-0.5" th:if="${paymentSummaryWidget.countMenunggu > 0}"
+               th:text="${paymentSummaryWidget.countMenunggu} + ' menunggu verifikasi'">0 menunggu verifikasi</p>
+          </div>
+          <p class="text-sm font-bold text-amber-800" th:text="${'Rp ' + #numbers.formatInteger(paymentSummaryWidget.nominalBelumLunas,0,'COMMA')}">Rp 0</p>
+          </div>
+        </a>
+      </div>
+      <div class="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-slate-100">
+        <div class="rounded-lg bg-slate-50 px-3 py-3">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Sudah Dibayar</p>
+          <p class="text-sm font-bold text-slate-800 mt-1" th:text="${'Rp ' + #numbers.formatInteger(paymentSummaryWidget.totalSudahDibayar,0,'COMMA')}">Rp 0</p>
+        </div>
+        <div class="rounded-lg bg-slate-50 px-3 py-3">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Sisa Tagihan</p>
+          <p class="text-sm font-bold text-slate-800 mt-1" th:text="${'Rp ' + #numbers.formatInteger(paymentSummaryWidget.totalSisaTagihan,0,'COMMA')}">Rp 0</p>
+        </div>
+      </div>
+    </div>
+
+    <div th:if="${canDashboardDueSoon}" class="bg-white p-5 rounded-xl border border-slate-100 shadow-sm h-full">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h3 class="font-bold text-slate-800 text-sm">Jatuh Tempo Tagihan Terdekat</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Menampilkan bon terutang yang telah jatuh tempo dari H-3 sampai H+3.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button"
+                  onclick="openDueSoonModal()"
+                  class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-600 hover:bg-slate-50">
+            <span class="material-symbols-outlined text-[15px]">list_alt</span>
+            Lihat Semua
+          </button>
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-amber-50 text-[10px] font-bold uppercase tracking-wider text-amber-700"
+                th:text="${dueSoonWidget.totalItems} + ' tagihan'">0 tagihan</span>
+        </div>
+      </div>
+      <div class="space-y-3">
+        <div th:if="${#lists.isEmpty(dueSoonWidget.items)}" class="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-slate-400">
+          <span class="material-symbols-outlined text-3xl opacity-30 block mb-2">event_upcoming</span>
+          <p class="text-xs">Belum ada tagihan jatuh tempo pada rentang H-3 sampai H+3.</p>
+        </div>
+        <a th:each="item : ${dueSoonWidget.items}"
+           th:href="@{/tagihan-bon/detail/{id}(id=${item.id})}"
+           class="block rounded-xl border border-slate-100 px-4 py-3 hover:border-primary/20 hover:bg-slate-50/80 transition">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-primary truncate" th:text="${item.noBon}">BON-xxx</p>
+              <p class="text-sm font-semibold text-slate-800 mt-1 break-words" th:text="${item.mitraNama}">Mitra</p>
+              <p class="text-xs text-slate-500 mt-1" th:text="${'Jatuh tempo: ' + item.tanggalJatuhTempoLabel}">Jatuh tempo</p>
+            </div>
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider"
+                  th:classappend="${item.countdownClass}"
+                  th:text="${item.countdownLabel}">H-1</span>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Sisa Tagihan</span>
+            <span class="text-sm font-bold text-slate-800" th:text="${'Rp ' + #numbers.formatInteger(item.sisaTagihan,0,'COMMA')}">Rp 0</span>
+          </div>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div id="dueSoonModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="closeDueSoonModal()"></div>
+    <div class="relative w-full max-w-5xl max-h-[90vh] overflow-hidden rounded-3xl bg-white shadow-2xl border border-slate-100">
+      <div class="flex items-start justify-between gap-4 px-5 py-4 border-b border-slate-100">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800">Daftar Jatuh Tempo Tagihan</h3>
+          <p class="text-sm text-slate-400 mt-1">Lihat semua bon per kategori H-3 sampai H+3.</p>
+        </div>
+        <button type="button" onclick="closeDueSoonModal()" class="h-9 w-9 inline-flex items-center justify-center rounded-xl hover:bg-slate-100 text-slate-500">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <div class="px-5 pt-4 border-b border-slate-100 overflow-x-auto">
+        <div class="inline-flex gap-2 min-w-max pb-4">
+          <button type="button" class="due-soon-tab px-3 py-2 rounded-xl text-xs font-bold bg-red-50 text-red-700 border border-red-100" onclick="setDueSoonTab('SEBELUM_H-3', this)">Sebelum H-3</button>
+          <button type="button" class="due-soon-tab px-3 py-2 rounded-xl text-xs font-bold bg-red-50 text-red-700 border border-red-100" onclick="setDueSoonTab('H-3', this)">H-3</button>
+          <button type="button" class="due-soon-tab px-3 py-2 rounded-xl text-xs font-bold bg-slate-50 text-slate-600 border border-slate-200" onclick="setDueSoonTab('H-2', this)">H-2</button>
+          <button type="button" class="due-soon-tab px-3 py-2 rounded-xl text-xs font-bold bg-slate-50 text-slate-600 border border-slate-200" onclick="setDueSoonTab('H-1', this)">H-1</button>
+          <button type="button" class="due-soon-tab px-3 py-2 rounded-xl text-xs font-bold bg-slate-50 text-slate-600 border border-slate-200" onclick="setDueSoonTab('Hari Ini', this)">Hari Ini</button>
+          <button type="button" class="due-soon-tab px-3 py-2 rounded-xl text-xs font-bold bg-slate-50 text-slate-600 border border-slate-200" onclick="setDueSoonTab('H+1', this)">H+1</button>
+          <button type="button" class="due-soon-tab px-3 py-2 rounded-xl text-xs font-bold bg-slate-50 text-slate-600 border border-slate-200" onclick="setDueSoonTab('H+2', this)">H+2</button>
+          <button type="button" class="due-soon-tab px-3 py-2 rounded-xl text-xs font-bold bg-slate-50 text-slate-600 border border-slate-200" onclick="setDueSoonTab('H+3', this)">H+3</button>
+          <button type="button" class="due-soon-tab px-3 py-2 rounded-xl text-xs font-bold bg-slate-50 text-slate-600 border border-slate-200" onclick="setDueSoonTab('LEWAT_H+3', this)">Lewat H+3</button>
+        </div>
+      </div>
+
+      <div class="p-5 overflow-y-auto max-h-[65vh]">
+        <div id="dueSoonEmptyState" class="hidden rounded-2xl border border-dashed border-slate-200 px-4 py-10 text-center text-slate-400">
+          <span class="material-symbols-outlined text-3xl opacity-30 block mb-2">event_busy</span>
+          <p class="text-sm">Tidak ada bon pada kategori ini.</p>
+        </div>
+        <div id="dueSoonModalList" class="space-y-3">
+          <a th:each="item : ${dueSoonWidget.modalItems}"
+             th:href="@{/tagihan-bon/detail/{id}(id=${item.id})}"
+             th:attr="data-countdown-group=${item.countdownGroup}"
+             class="due-soon-modal-item block rounded-2xl border border-slate-100 px-4 py-4 hover:border-primary/20 hover:bg-slate-50 transition">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-primary" th:text="${item.noBon}">BON</p>
+                <p class="text-sm font-semibold text-slate-800 mt-1" th:text="${item.mitraNama}">Mitra</p>
+                <p class="text-xs text-slate-500 mt-1" th:text="${'Jatuh tempo: ' + item.tanggalJatuhTempoLabel}">Tanggal</p>
+              </div>
+              <div class="text-right">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider"
+                      th:classappend="${item.countdownClass}"
+                      th:text="${item.countdownLabel}">H-1</span>
+                <p class="text-sm font-bold text-slate-800 mt-2" th:text="${'Rp ' + #numbers.formatInteger(item.sisaTagihan,0,'COMMA')}">Rp 0</p>
+              </div>
+            </div>
+          </a>
+        </div>
+        <div id="dueSoonPagination" class="hidden mt-4 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+          <button type="button" id="dueSoonPrevBtn" onclick="changeDueSoonPage(-1)"
+                  class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed">
+            <span class="material-symbols-outlined text-[16px]">chevron_left</span>
+            Sebelumnya
+          </button>
+          <p id="dueSoonPageInfo" class="text-xs font-semibold text-slate-500">Halaman 1 / 1</p>
+          <button type="button" id="dueSoonNextBtn" onclick="changeDueSoonPage(1)"
+                  class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed">
+            Selanjutnya
+            <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div th:if="${canDashboardTripAction or canDashboardActivity}" class="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6 mt-6">
+    <div th:if="${canDashboardTripAction}" class="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h3 class="font-bold text-slate-800 text-sm">Perjalanan Perlu Tindakan</h3>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Antrean perjalanan yang masih perlu diproses pada periode
+            <span class="font-semibold text-slate-600" th:text="${summaryFilter.periodeLabel}">aktif</span>.
+          </p>
+        </div>
+        <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500"
+              th:text="${perjalananActionWidget.totalCount} + ' perjalanan'">0 perjalanan</span>
+      </div>
+      <div class="grid grid-cols-3 gap-2 mb-4">
+        <div class="rounded-lg bg-amber-50 px-3 py-3">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Pending</p>
+          <p class="text-lg font-bold text-amber-800 mt-1" th:text="${perjalananActionWidget.pendingCount}">0</p>
+        </div>
+        <div class="rounded-lg bg-orange-50 px-3 py-3">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-orange-700">Revisi</p>
+          <p class="text-lg font-bold text-orange-800 mt-1" th:text="${perjalananActionWidget.revisiCount}">0</p>
+        </div>
+        <div class="rounded-lg bg-blue-50 px-3 py-3">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-blue-700">Dalam Proses</p>
+          <p class="text-lg font-bold text-blue-800 mt-1" th:text="${perjalananActionWidget.prosesCount}">0</p>
+        </div>
+      </div>
+      <div class="space-y-3">
+        <div th:if="${#lists.isEmpty(perjalananActionWidget.items)}" class="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-slate-400">
+          <span class="material-symbols-outlined text-3xl opacity-30 block mb-2">route</span>
+          <p class="text-xs">Tidak ada perjalanan yang perlu tindakan pada periode ini.</p>
+        </div>
+        <a th:each="item : ${perjalananActionWidget.items}"
+           th:href="@{/perjalanan/detail/{id}(id=${item.id})}"
+           class="block rounded-xl border border-slate-100 px-4 py-3 hover:border-primary/20 hover:bg-slate-50/80 transition">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-primary truncate" th:text="${item.noPerjalanan}">PJ-xxx</p>
+              <p class="text-sm font-semibold text-slate-800 mt-1 break-words" th:text="${item.moda != null ? item.moda : '-'}">Pengantaran Via</p>
+              <p class="text-xs text-slate-500 mt-1" th:text="${item.tanggalBerangkatLabel + ' • ' + item.totalBon + ' bon'}">Tanggal</p>
+            </div>
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider text-right"
+                  th:classappend="${item.statusClass}"
+                  th:text="${item.statusLabel}">Butuh Verifikasi</span>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Nilai</span>
+            <span class="text-sm font-bold text-slate-800" th:text="${'Rp ' + #numbers.formatInteger(item.totalNilai,0,'COMMA')}">Rp 0</span>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <div th:if="${canDashboardActivity}" class="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-slate-800 text-sm">Aktivitas Terakhir</h3>
+        <a th:if="${perm.can('LOG_VIEW')}" th:href="@{/log}" class="text-xs text-primary hover:underline">Lihat semua</a>
+      </div>
+      <div class="space-y-3">
+        <div th:if="${#lists.isEmpty(recentLog)}" class="text-center py-8 text-on-surface-variant">
+          <span class="material-symbols-outlined text-3xl opacity-30 block mb-2">history</span>
+          <p class="text-xs">Belum ada aktivitas</p>
+        </div>
+        <div th:each="log : ${recentLog}" class="flex gap-3 items-start">
+          <span th:switch="${log.aksi}"
+                class="material-symbols-outlined text-base flex-shrink-0 mt-0.5"
+                th:classappend="${log.aksi=='TAMBAH' ? 'text-teal-500' : (log.aksi=='HAPUS' ? 'text-red-500' : (log.aksi=='VERIFIKASI' ? 'text-blue-500' : (log.aksi=='TOLAK' ? 'text-orange-500' : 'text-slate-400')))}">
+            <span th:case="'TAMBAH'">add_circle</span>
+            <span th:case="'EDIT'">edit</span>
+            <span th:case="'HAPUS'">delete</span>
+            <span th:case="'VERIFIKASI'">check_circle</span>
+            <span th:case="'TOLAK'">cancel</span>
+            <span th:case="*">info</span>
+          </span>
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-slate-700 leading-tight truncate" th:text="${log.deskripsi}"></p>
+            <p class="text-[10px] text-slate-400 mt-0.5">
+              <span th:text="${log.username}"></span> •
+              <span th:text="${#temporals.format(log.createdAt,'dd/MM HH:mm')}"></span>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</th:block>
+
+<th:block th:fragment="extraScript">
+<script th:inline="javascript">
+const chartData = /*[[${chartData}]]*/ [];
+let dueSoonActiveTab = 'SEBELUM_H-3';
+let dueSoonCurrentPage = 1;
+const dueSoonPageSize = 5;
+
+function setupDashboardDateRangePicker(){
+  const displayInput=document.getElementById('dashboardTanggalDisplay');
+  const fromInput=document.getElementById('dashboardTanggalDari');
+  const toInput=document.getElementById('dashboardTanggalSampai');
+  const form=displayInput ? displayInput.closest('form') : null;
+  if(!displayInput||!fromInput||!toInput||!form)return;
+
+  const cssId='flatpickr-css-dashboard';
+  if(!document.getElementById(cssId)){
+    const css=document.createElement('link');
+    css.id=cssId;
+    css.rel='stylesheet';
+    css.href='https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css';
+    document.head.appendChild(css);
+  }
+
+  const ensureScript=()=>new Promise((resolve,reject)=>{
+    if(window.flatpickr){resolve();return;}
+    const existing=document.getElementById('flatpickr-js-dashboard');
+    if(existing){
+      existing.addEventListener('load',resolve,{once:true});
+      existing.addEventListener('error',reject,{once:true});
+      return;
+    }
+    const script=document.createElement('script');
+    script.id='flatpickr-js-dashboard';
+    script.src='https://cdn.jsdelivr.net/npm/flatpickr';
+    script.onload=resolve;
+    script.onerror=reject;
+    document.body.appendChild(script);
+  });
+
+  ensureScript().then(()=>{
+    flatpickr(displayInput,{
+      mode:'range',
+      dateFormat:'Y-m-d',
+      defaultDate:[fromInput.value,toInput.value].filter(Boolean),
+      onClose:(selectedDates,dateStr)=>{
+        const [fromDate,toDate]=selectedDates;
+        fromInput.value=fromDate?flatpickr.formatDate(fromDate,'Y-m-d'):'';
+        toInput.value=toDate?flatpickr.formatDate(toDate,'Y-m-d'):'';
+        displayInput.value=dateStr||'';
+      }
+    });
+  }).catch(()=>{
+    displayInput.placeholder='Format: YYYY-MM-DD - YYYY-MM-DD';
+  });
+}
+
+function openDueSoonModal(){
+  const modal=document.getElementById('dueSoonModal');
+  if(!modal)return;
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeDueSoonModal(){
+  const modal=document.getElementById('dueSoonModal');
+  if(!modal)return;
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+function setDueSoonTab(tabKey, button, preservePage = false){
+  const items=document.querySelectorAll('.due-soon-modal-item');
+  const emptyState=document.getElementById('dueSoonEmptyState');
+  const pagination=document.getElementById('dueSoonPagination');
+  const pageInfo=document.getElementById('dueSoonPageInfo');
+  const prevBtn=document.getElementById('dueSoonPrevBtn');
+  const nextBtn=document.getElementById('dueSoonNextBtn');
+  dueSoonActiveTab=tabKey;
+  if(!preservePage){
+    dueSoonCurrentPage=1;
+  }
+  let matchingItems=[];
+
+  items.forEach((item)=>{
+    const match=item.dataset.countdownGroup===tabKey;
+    if(match){
+      matchingItems.push(item);
+    }
+  });
+
+  const totalPages=Math.max(1, Math.ceil(matchingItems.length / dueSoonPageSize));
+  if(dueSoonCurrentPage > totalPages){
+    dueSoonCurrentPage = totalPages;
+  }
+  const startIndex=(dueSoonCurrentPage - 1) * dueSoonPageSize;
+  const endIndex=startIndex + dueSoonPageSize;
+  let visibleCount=0;
+
+  items.forEach((item)=>{
+    const match=item.dataset.countdownGroup===tabKey;
+    if(!match){
+      item.classList.add('hidden');
+      return;
+    }
+    const indexInTab=matchingItems.indexOf(item);
+    const shouldShow=indexInTab >= startIndex && indexInTab < endIndex;
+    item.classList.toggle('hidden', !shouldShow);
+    if(shouldShow){visibleCount+=1;}
+  });
+
+  if(emptyState){
+    emptyState.classList.toggle('hidden', matchingItems.length > 0);
+  }
+  if(pagination){
+    pagination.classList.toggle('hidden', matchingItems.length <= dueSoonPageSize);
+  }
+  if(pageInfo){
+    pageInfo.textContent=`Halaman ${dueSoonCurrentPage} / ${totalPages}`;
+  }
+  if(prevBtn){
+    prevBtn.disabled = dueSoonCurrentPage <= 1;
+  }
+  if(nextBtn){
+    nextBtn.disabled = dueSoonCurrentPage >= totalPages;
+  }
+
+  document.querySelectorAll('.due-soon-tab').forEach((tab)=>{
+    tab.classList.remove('bg-red-50','text-red-700','border-red-100','bg-slate-800','text-white','border-slate-800');
+    tab.classList.add('bg-slate-50','text-slate-600','border-slate-200');
+  });
+
+  if(button){
+    button.classList.remove('bg-slate-50','text-slate-600','border-slate-200');
+    if(tabKey==='Hari Ini'){
+      button.classList.add('bg-slate-800','text-white','border-slate-800');
+    }else{
+      button.classList.add('bg-red-50','text-red-700','border-red-100');
+    }
+  }
+}
+
+function renderDueSoonPage(){
+  const activeButton = Array.from(document.querySelectorAll('.due-soon-tab')).find((tab)=> {
+    const normalized = (tab.textContent || '').trim();
+    if (dueSoonActiveTab === 'SEBELUM_H-3') return normalized === 'Sebelum H-3';
+    if (dueSoonActiveTab === 'LEWAT_H+3') return normalized === 'Lewat H+3';
+    return normalized === dueSoonActiveTab;
+  });
+  setDueSoonTab(dueSoonActiveTab, activeButton || null, true);
+}
+
+function changeDueSoonPage(delta){
+  const items = Array.from(document.querySelectorAll('.due-soon-modal-item'))
+    .filter((item)=>item.dataset.countdownGroup===dueSoonActiveTab);
+  const totalPages=Math.max(1, Math.ceil(items.length / dueSoonPageSize));
+  dueSoonCurrentPage = Math.min(totalPages, Math.max(1, dueSoonCurrentPage + delta));
+  renderDueSoonPage();
+}
+
+(function() {
+  const wrapper = document.getElementById('chartWrapper');
+  const labelsEl = document.getElementById('chartLabels');
+  const tooltip = document.getElementById('chartTooltip');
+  if (!wrapper || !labelsEl || !tooltip) {
+    return;
+  }
+  if (!chartData || chartData.length === 0) {
+    wrapper.innerHTML = '<p class="text-xs text-slate-300 m-auto">Belum ada data</p>';
+    return;
+  }
+  const maxVal = Math.max(...chartData.map(d => Math.max(d.masuk, d.keluar)), 1);
+
+  function placeTooltip(e) {
+    const offsetX = 10;
+    const offsetY = 14;
+    const tooltipWidth = tooltip.offsetWidth || 160;
+    const tooltipHeight = tooltip.offsetHeight || 56;
+    const maxLeft = window.innerWidth - tooltipWidth - 12;
+    const maxTop = window.innerHeight - tooltipHeight - 12;
+    const left = Math.min(Math.max(12, e.clientX + offsetX), maxLeft);
+    const top = Math.min(Math.max(12, e.clientY - tooltipHeight - offsetY), maxTop);
+
+    tooltip.style.left = left + 'px';
+    tooltip.style.top = top + 'px';
+    tooltip.style.position = 'fixed';
+  }
+
+  chartData.forEach((d) => {
+    const col = document.createElement('div');
+    col.className = 'flex-1 flex flex-col justify-end gap-1 h-full';
+
+    const pctMasuk  = Math.max((d.masuk  / maxVal) * 100, d.masuk  > 0 ? 4 : 0);
+    const pctKeluar = Math.max((d.keluar / maxVal) * 100, d.keluar > 0 ? 4 : 0);
+
+    const bMasuk = document.createElement('div');
+    bMasuk.style.cssText = `height:${pctMasuk}%;background:#14b8a6;border-radius:4px 4px 0 0;cursor:pointer;transition:opacity .15s`;
+    const bKeluar = document.createElement('div');
+    bKeluar.style.cssText = `height:${pctKeluar}%;background:#fb923c;border-radius:4px 4px 0 0;cursor:pointer;transition:opacity .15s`;
+
+    [bMasuk, bKeluar].forEach(b => {
+      b.addEventListener('mouseenter', (e) => {
+        tooltip.innerHTML = `<b>${d.label}</b><br>Masuk: ${d.masuk.toLocaleString()} unit<br>Keluar: ${d.keluar.toLocaleString()} unit`;
+        tooltip.classList.remove('hidden');
+        placeTooltip(e);
+      });
+      b.addEventListener('mousemove', (e) => {
+        placeTooltip(e);
+      });
+      b.addEventListener('mouseleave', () => tooltip.classList.add('hidden'));
+    });
+
+    col.appendChild(bMasuk);
+    col.appendChild(bKeluar);
+    wrapper.appendChild(col);
+
+    const lbl = document.createElement('div');
+    lbl.className = 'flex-1 text-center';
+    lbl.innerHTML = `
+      <div class="text-[9px] lg:text-[10px] text-slate-500 font-bold uppercase">${d.hari || ''}</div>
+      <div class="text-[9px] lg:text-[10px] text-slate-400 font-bold mt-0.5">${d.label}</div>
+    `;
+    labelsEl.appendChild(lbl);
+  });
+})();
+
+document.addEventListener('DOMContentLoaded',()=>{
+  setupDashboardDateRangePicker();
+  const firstDueSoonTab=document.querySelector('.due-soon-tab');
+  if(firstDueSoonTab){
+    setDueSoonTab('SEBELUM_H-3', firstDueSoonTab);
+  }
+});
+</script>
+</th:block>
+</body>
+</html>
