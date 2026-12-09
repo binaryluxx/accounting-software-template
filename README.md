@@ -171,7 +171,7 @@ Urutan ini yang dipakai sehari-hari: barang masuk → diverifikasi → dijual le
 
 ```bash
 # 1. Clone
-git clone https://github.com/rifariha/accounting-software-template.git
+git clone https://github.com/binaryluxx/accounting-software-template.git
 cd accounting-software-template
 
 # 2. Jalankan (default MongoDB: mongodb://localhost:27017/accounting_template)
